@@ -31,29 +31,21 @@ export class AssetController {
   /**
    * Get all assets matching the query filters
    */
-  public getAssets: TypedRequestHandlers['getAssets'] = async (req, res, next) => {
+  public getAssets: TypedRequestHandlers['getAssets'] = async (req, res) => {
     this.logger.debug('executing #getAssets handler');
 
-    try {
-      const assets = await this.manager.getAssets(req.query ?? {});
-      return res.status(httpStatus.OK).json(assets.map(responseAssetToOpenApi));
-    } catch (error) {
-      return next(error);
-    }
+    const assets = await this.manager.getAssets(req.query ?? {});
+    return res.status(httpStatus.OK).json(assets.map(responseAssetToOpenApi));
   };
 
   /**
    * Get all assets with a specific name
    */
-  public getNamedAssets: TypedRequestHandlers['getAsset'] = async (req, res, next) => {
+  public getNamedAssets: TypedRequestHandlers['getAsset'] = async (req, res) => {
     this.logger.debug('executing #getNamedAssets handler');
 
-    try {
-      const assets = await this.manager.getNamedAssets(req.params.assetName);
-      return res.status(httpStatus.OK).json(assets.map(responseAssetToOpenApi));
-    } catch (error) {
-      return next(error);
-    }
+    const assets = await this.manager.getNamedAssets(req.params.assetName);
+    return res.status(httpStatus.OK).json(assets.map(responseAssetToOpenApi));
   };
 
   /**

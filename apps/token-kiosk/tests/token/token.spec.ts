@@ -42,7 +42,7 @@ describe('token', function () {
 
   beforeEach(async function () {
     const middlewareMock: RequestHandler = (req, res, next) => {
-      req.oidc = oidcContext as unknown as RequestContext;
+      req.oidc = oidcContext;
       next();
     };
 

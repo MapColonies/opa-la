@@ -48,29 +48,25 @@ export class ClientController {
     @inject(ClientManager) private readonly manager: ClientManager
   ) {}
 
-  public getClients: TypedRequestHandlers['getClients'] = async (req, res, next) => {
-    try {
-      this.logger.debug({ msg: 'executing #getClients handler', query: req.query });
-      const searchParams = queryParamsToSearchParams(req.query ?? {});
+  public getClients: TypedRequestHandlers['getClients'] = async (req, res) => {
+    this.logger.debug({ msg: 'executing #getClients handler', query: req.query });
+    const searchParams = queryParamsToSearchParams(req.query ?? {});
 
-      const paginationParams = {
-        /* istanbul ignore next */
-        page: req.query?.page ?? 1,
-        /* istanbul ignore next */
-        pageSize: req.query?.page_size ?? DEFAULT_PAGE_SIZE,
-      };
+    const paginationParams = {
       /* istanbul ignore next */
-      const sortParams = sortOptionParser(req.query?.sort, clientSortMap);
+      page: req.query?.page ?? 1,
+      /* istanbul ignore next */
+      pageSize: req.query?.page_size ?? DEFAULT_PAGE_SIZE,
+    };
+    /* istanbul ignore next */
+    const sortParams = sortOptionParser(req.query?.sort, clientSortMap);
 
-      const [clients, count] = await this.manager.getClients(searchParams, paginationParams, sortParams);
+    const [clients, count] = await this.manager.getClients(searchParams, paginationParams, sortParams);
 
-      return res.status(httpStatus.OK).json({
-        total: count,
-        items: clients.map((client) => responseClientToOpenApi(client)),
-      });
-    } catch (error) {
-      return next(error);
-    }
+    return res.status(httpStatus.OK).json({
+      total: count,
+      items: clients.map((client) => responseClientToOpenApi(client)),
+    });
   };
 
   public getClient: TypedRequestHandlers['getClient'] = async (req, res, next) => {

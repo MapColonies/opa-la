@@ -34,7 +34,7 @@ export class ConnectionController {
     @inject(ConnectionManager) private readonly manager: ConnectionManager
   ) {}
 
-  public getConnections: TypedRequestHandlers['getConnections'] = async (req, res, next) => {
+  public getConnections: TypedRequestHandlers['getConnections'] = async (req, res) => {
     this.logger.debug('executing #getConnections handler');
 
     const paginationParams = {
@@ -47,36 +47,24 @@ export class ConnectionController {
     /* istanbul ignore next */
     const sortParams = sortOptionParser(req.query?.sort, connectionSortMap);
 
-    try {
-      const [connections, count] = await this.manager.getConnections(req.query ?? {}, paginationParams, sortParams);
+    const [connections, count] = await this.manager.getConnections(req.query ?? {}, paginationParams, sortParams);
 
-      return res.status(httpStatus.OK).json({ total: count, items: connections.map(responseConnectionToOpenApi) });
-    } catch (error) {
-      return next(error);
-    }
+    return res.status(httpStatus.OK).json({ total: count, items: connections.map(responseConnectionToOpenApi) });
   };
 
-  public getNamedConnections: TypedRequestHandlers['getClientConnections'] = async (req, res, next) => {
+  public getNamedConnections: TypedRequestHandlers['getClientConnections'] = async (req, res) => {
     this.logger.debug('executing #getNamedConnections handler');
 
-    try {
-      const [connections] = await this.manager.getConnections({ name: req.params.clientName });
-      return res.status(httpStatus.OK).json(connections.map(responseConnectionToOpenApi));
-    } catch (error) {
-      return next(error);
-    }
+    const [connections] = await this.manager.getConnections({ name: req.params.clientName });
+    return res.status(httpStatus.OK).json(connections.map(responseConnectionToOpenApi));
   };
 
-  public getNamedEnvConnections: TypedRequestHandlers['getClientEnvironmentConnections'] = async (req, res, next) => {
+  public getNamedEnvConnections: TypedRequestHandlers['getClientEnvironmentConnections'] = async (req, res) => {
     this.logger.debug('executing #getNamedEnvConnections handler');
 
-    try {
-      const [connections] = await this.manager.getConnections({ name: req.params.clientName, environment: [req.params.environment] });
+    const [connections] = await this.manager.getConnections({ name: req.params.clientName, environment: [req.params.environment] });
 
-      return res.status(httpStatus.OK).json(connections.map(responseConnectionToOpenApi));
-    } catch (error) {
-      return next(error);
-    }
+    return res.status(httpStatus.OK).json(connections.map(responseConnectionToOpenApi));
   };
 
   public getConnection: TypedRequestHandlers['getClientVersionedConnection'] = async (req, res, next) => {

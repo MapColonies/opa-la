@@ -18,19 +18,15 @@ function responseBundleToOpenApi(bundle: Bundle): components['schemas']['bundle'
 export class BundleController {
   public constructor(@inject(BundleManager) private readonly manager: BundleManager) {}
 
-  public getBundles: TypedRequestHandlers['getBundles'] = async (req, res, next) => {
-    try {
-      const query = req.query as NonNullable<operations['getBundles']['parameters']['query']>;
-      const searchParams = {
-        ...query,
-        createdBefore: query.createdBefore !== undefined ? new Date(query.createdBefore) : undefined,
-        createdAfter: query.createdAfter !== undefined ? new Date(query.createdAfter) : undefined,
-      };
-      const bundles = await this.manager.getBundles(searchParams);
-      return res.status(httpStatus.OK).json(bundles.map(responseBundleToOpenApi));
-    } catch (error) {
-      return next(error);
-    }
+  public getBundles: TypedRequestHandlers['getBundles'] = async (req, res) => {
+    const query = req.query as NonNullable<operations['getBundles']['parameters']['query']>;
+    const searchParams = {
+      ...query,
+      createdBefore: query.createdBefore !== undefined ? new Date(query.createdBefore) : undefined,
+      createdAfter: query.createdAfter !== undefined ? new Date(query.createdAfter) : undefined,
+    };
+    const bundles = await this.manager.getBundles(searchParams);
+    return res.status(httpStatus.OK).json(bundles.map(responseBundleToOpenApi));
   };
 
   public getBundle: TypedRequestHandlers['getBundle'] = async (req, res, next) => {

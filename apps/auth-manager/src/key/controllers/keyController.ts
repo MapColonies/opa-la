@@ -14,26 +14,18 @@ export class KeyController {
     @inject(KeyManager) private readonly manager: KeyManager
   ) {}
 
-  public getLatestKeys: TypedRequestHandlers['getLastestKeys'] = async (req, res, next) => {
+  public getLatestKeys: TypedRequestHandlers['getLastestKeys'] = async (req, res) => {
     this.logger.debug('executing #getLatestKeys handler');
 
-    try {
-      const keys = await this.manager.getLatestKeys();
-      return res.status(httpStatus.OK).json(keys);
-    } catch (error) {
-      return next(error);
-    }
+    const keys = await this.manager.getLatestKeys();
+    return res.status(httpStatus.OK).json(keys);
   };
 
-  public getKeys: TypedRequestHandlers['getKeys'] = async (req, res, next) => {
+  public getKeys: TypedRequestHandlers['getKeys'] = async (req, res) => {
     this.logger.debug('executing #getKeys handler');
 
-    try {
-      const keys = await this.manager.getEnvKeys(req.params.environment);
-      return res.status(httpStatus.OK).json(keys);
-    } catch (error) {
-      return next(error);
-    }
+    const keys = await this.manager.getEnvKeys(req.params.environment);
+    return res.status(httpStatus.OK).json(keys);
   };
 
   public getKey: TypedRequestHandlers['getSpecificKey'] = async (req, res, next) => {

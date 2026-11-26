@@ -1,5 +1,5 @@
 import path from 'node:path';
-import express, { Router, static as expressStatic } from 'express';
+import express, { Router } from 'express';
 import bodyParser from 'body-parser';
 import compression from 'compression';
 import { OpenapiViewerRouter } from '@map-colonies/openapi-express-viewer';
