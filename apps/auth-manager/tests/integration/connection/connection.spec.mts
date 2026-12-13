@@ -61,13 +61,10 @@ describe('connection', function () {
       it('should return 200 status code and all the connections', async function () {
         const res = await requestSender.getConnections();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expectResponseStatus(res, httpStatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
-        // @ts-expect-error need to solve as openapi-supertest is not typed correctly
-        const returnedItems = res.body.items as IConnection[];
-
-        expect(returnedItems).toBeArray();
+        expect(res.body.items).toBeArray();
       });
 
       it.each([
