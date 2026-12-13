@@ -1,6 +1,6 @@
 import { HttpError } from '@map-colonies/error-express-handler';
 import { type Logger } from '@map-colonies/js-logger';
-import httpStatus from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { injectable, inject } from 'tsyringe';
 import { Client } from '@map-colonies/auth-core';
 import { parseISO } from 'date-fns';
@@ -63,7 +63,7 @@ export class ClientController {
 
     const [clients, count] = await this.manager.getClients(searchParams, paginationParams, sortParams);
 
-    return res.status(httpStatus.OK).json({
+    return res.status(StatusCodes.OK).json({
       total: count,
       items: clients.map((client) => responseClientToOpenApi(client)),
     });
@@ -73,10 +73,10 @@ export class ClientController {
     try {
       this.logger.debug('executing #getClient handler');
       const client = await this.manager.getClient(req.params.clientName);
-      return res.status(httpStatus.OK).json(responseClientToOpenApi(client));
+      return res.status(StatusCodes.OK).json(responseClientToOpenApi(client));
     } catch (error) {
       if (error instanceof ClientNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -88,10 +88,10 @@ export class ClientController {
       const { createdAt, updatedAt, ...reqClient } = req.body;
 
       const createdClient = await this.manager.createClient(reqClient);
-      return res.status(httpStatus.CREATED).json(responseClientToOpenApi(createdClient));
+      return res.status(StatusCodes.CREATED).json(responseClientToOpenApi(createdClient));
     } catch (error) {
       if (error instanceof ClientAlreadyExistsError) {
-        (error as HttpError).status = httpStatus.CONFLICT;
+        (error as HttpError).status = StatusCodes.CONFLICT;
       }
       return next(error);
     }
@@ -102,10 +102,10 @@ export class ClientController {
       this.logger.debug('executing #updateClient handler');
       const { createdAt, updatedAt, ...client } = req.body;
       const updatedClient = await this.manager.updateClient({ ...client, name: req.params.clientName });
-      return res.status(httpStatus.OK).json(responseClientToOpenApi(updatedClient));
+      return res.status(StatusCodes.OK).json(responseClientToOpenApi(updatedClient));
     } catch (error) {
       if (error instanceof ClientNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -115,13 +115,13 @@ export class ClientController {
     try {
       this.logger.debug('executing #deleteClient handler');
       await this.manager.deleteClient(req.params.clientName);
-      return res.status(httpStatus.NO_CONTENT).send();
+      return res.status(StatusCodes.NO_CONTENT).send();
     } catch (error) {
       if (error instanceof ClientNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       if (error instanceof ClientInUseError) {
-        (error as HttpError).status = httpStatus.CONFLICT;
+        (error as HttpError).status = StatusCodes.CONFLICT;
       }
       return next(error);
     }

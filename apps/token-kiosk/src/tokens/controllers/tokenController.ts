@@ -1,5 +1,5 @@
 import type { Logger } from '@map-colonies/js-logger';
-import httpStatus from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { injectable, inject } from 'tsyringe';
 import type { TypedRequestHandlers } from 'token-openapi';
 import { SERVICES } from '@common/constants';
@@ -20,7 +20,7 @@ export class TokenController {
 
     if (req.oidc.user === undefined || userId === undefined) {
       this.logger.warn({ msg: 'User ID not found in request', user: req.oidc.user });
-      return res.status(httpStatus.UNAUTHORIZED).json({ message: 'Unauthorized' });
+      return res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
     }
 
     this.logger.debug({
@@ -32,10 +32,10 @@ export class TokenController {
       const token = await this.manager.getToken(userId, req.oidc.user);
 
       // We know the user is authenticated at this point because of the OIDC middleware, so we can safely access req.oidc.idToken
-      return res.status(httpStatus.OK).json(token);
+      return res.status(StatusCodes.OK).json(token);
     } catch (err) {
       if (err instanceof UserIsBannedError) {
-        return res.status(httpStatus.FORBIDDEN).json({
+        return res.status(StatusCodes.FORBIDDEN).json({
           message: 'user is banned',
         });
       }

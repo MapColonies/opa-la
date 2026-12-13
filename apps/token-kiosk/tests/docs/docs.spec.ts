@@ -1,7 +1,7 @@
 import { describe, beforeEach, it, expect, beforeAll } from 'vitest';
 import { jsLogger } from '@map-colonies/js-logger';
 import { trace } from '@opentelemetry/api';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { type RequestHandler } from 'express';
 import { type RequestContext } from 'express-openid-connect';
 import { getApp } from '@src/app';
@@ -36,14 +36,14 @@ describe('docs', function () {
     it('should return 200 status code and the resource', async function () {
       const response = await requestSender.getDocs();
 
-      expect(response.status).toBe(httpStatusCodes.OK);
+      expect(response.status).toBe(StatusCodes.OK);
       expect(response.type).toBe('text/html');
     });
 
     it('should return 200 status code and the json spec', async function () {
       const response = await requestSender.getDocsJson();
 
-      expect(response.status).toBe(httpStatusCodes.OK);
+      expect(response.status).toBe(StatusCodes.OK);
 
       expect(response.type).toBe('application/json');
       expect(response.body).toHaveProperty('openapi');

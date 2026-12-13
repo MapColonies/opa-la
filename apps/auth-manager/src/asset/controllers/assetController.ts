@@ -1,5 +1,5 @@
 import { HttpError } from '@map-colonies/error-express-handler';
-import httpStatus from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { injectable, inject } from 'tsyringe';
 import { type Logger } from '@map-colonies/js-logger';
 import type { TypedRequestHandlers, components } from 'auth-openapi';
@@ -35,7 +35,7 @@ export class AssetController {
     this.logger.debug('executing #getAssets handler');
 
     const assets = await this.manager.getAssets(req.query ?? {});
-    return res.status(httpStatus.OK).json(assets.map(responseAssetToOpenApi));
+    return res.status(StatusCodes.OK).json(assets.map(responseAssetToOpenApi));
   };
 
   /**
@@ -45,7 +45,7 @@ export class AssetController {
     this.logger.debug('executing #getNamedAssets handler');
 
     const assets = await this.manager.getNamedAssets(req.params.assetName);
-    return res.status(httpStatus.OK).json(assets.map(responseAssetToOpenApi));
+    return res.status(StatusCodes.OK).json(assets.map(responseAssetToOpenApi));
   };
 
   /**
@@ -56,10 +56,10 @@ export class AssetController {
 
     try {
       const asset = await this.manager.getAsset(req.params.assetName, req.params.version);
-      return res.status(httpStatus.OK).json(responseAssetToOpenApi(asset));
+      return res.status(StatusCodes.OK).json(responseAssetToOpenApi(asset));
     } catch (error) {
       if (error instanceof AssetNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -73,10 +73,10 @@ export class AssetController {
 
     try {
       const asset = await this.manager.getLatestAsset(req.params.assetName);
-      return res.status(httpStatus.OK).json(responseAssetToOpenApi(asset));
+      return res.status(StatusCodes.OK).json(responseAssetToOpenApi(asset));
     } catch (error) {
       if (error instanceof AssetNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -93,11 +93,11 @@ export class AssetController {
     try {
       const createdAsset = await this.manager.upsertAsset({ ...rest, value: Buffer.from(value, 'base64') });
 
-      const returnStatus = createdAsset.version === 1 ? httpStatus.CREATED : httpStatus.OK;
+      const returnStatus = createdAsset.version === 1 ? StatusCodes.CREATED : StatusCodes.OK;
       return res.status(returnStatus).json(responseAssetToOpenApi(createdAsset));
     } catch (error) {
       if (error instanceof AssetVersionMismatchError) {
-        (error as HttpError).status = httpStatus.CONFLICT;
+        (error as HttpError).status = StatusCodes.CONFLICT;
       }
       return next(error);
     }

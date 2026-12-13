@@ -1,7 +1,7 @@
 import { describe, beforeEach, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { jsLogger } from '@map-colonies/js-logger';
 import { trace } from '@opentelemetry/api';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import type { RequestSender } from '@map-colonies/openapi-supertest';
 import { createRequestSender } from '@map-colonies/openapi-supertest';
 import type { RequestContext } from 'express-openid-connect';
@@ -53,7 +53,7 @@ describe('guides', function () {
     it('should return 200 status code and the token', async function () {
       const res = await requestSender.getGuides();
 
-      expect(res.status).toBe(httpStatusCodes.OK);
+      expect(res.status).toBe(StatusCodes.OK);
       expect(res).toSatisfyApiSpec();
       expect(res.body).toEqual({
         qgis: 'https://example.com/qgis-guide',

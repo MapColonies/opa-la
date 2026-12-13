@@ -1,7 +1,7 @@
 /// <reference types="jest-extended" />
 import { afterEach, describe, expect, it, vi, beforeAll } from 'vitest';
 import { faker } from '@faker-js/faker';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import type { Drizzle, Environments, Bundle } from '@map-colonies/auth-core';
 import { bundleTable, Environment } from '@map-colonies/auth-core';
 import 'jest-openapi';
@@ -37,7 +37,7 @@ describe('bundle', function () {
       it('should return 200 status code and a list of bundles', async function () {
         const res = await requestSender.getBundles();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toBeArray();
       });
@@ -45,7 +45,7 @@ describe('bundle', function () {
       it('should return 200 status code and a list of bundles that match the search', async function () {
         const res = await requestSender.getBundles({ queryParams: { environment: [Environment.NP] } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toSatisfyAll((b: Bundle) => b.environment === Environment.NP);
       });
@@ -53,7 +53,7 @@ describe('bundle', function () {
       it('should support filtering bundles by createdBefore and createdAfter', async function () {
         const bundle = await requestSender.getBundle({ pathParams: { id: bundles[0].id as number } });
 
-        expectResponseStatus(bundle, httpStatusCodes.OK);
+        expectResponseStatus(bundle, StatusCodes.OK);
         const bundleBody = bundle.body;
 
         const createdBefore = faker.date.future({ refDate: bundleBody.createdAt });
@@ -63,7 +63,7 @@ describe('bundle', function () {
           queryParams: { createdBefore: createdBefore.toISOString(), createdAfter: createdAfter.toISOString() },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -72,7 +72,7 @@ describe('bundle', function () {
       it('should return 201 status code and the created bundle', async function () {
         const res = await requestSender.getBundle({ pathParams: { id: bundles[0].id as number } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject(bundles[0]);
       });
@@ -84,7 +84,7 @@ describe('bundle', function () {
       it('should return 400 status code if the environment value is invalid', async function () {
         const res = await requestSender.getBundles({ queryParams: { environment: ['avi'] as unknown as Environments[] } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -93,7 +93,7 @@ describe('bundle', function () {
       it('should return 400 status code if the id value is bad', async function () {
         const res = await requestSender.getBundle({ pathParams: { id: -1 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'request/params/id must be >= 1' });
       });
@@ -101,7 +101,7 @@ describe('bundle', function () {
       it('should return 404 status code if a bundle with the given id was not found', async function () {
         const res = await requestSender.getBundle({ pathParams: { id: 420 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -117,7 +117,7 @@ describe('bundle', function () {
         vi.spyOn(drizzle.query.bundle, 'findMany').mockRejectedValue(new Error());
         const res = await requestSender.getBundles();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -128,7 +128,7 @@ describe('bundle', function () {
 
         const res = await requestSender.getBundle({ pathParams: { id: 1 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });

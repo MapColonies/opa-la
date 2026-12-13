@@ -1,4 +1,4 @@
-import httpStatus from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { injectable, inject } from 'tsyringe';
 import type { TypedRequestHandlers } from 'token-openapi';
 import { SERVICES } from '@common/constants';
@@ -17,6 +17,6 @@ export class GuidesController {
   public getGuides: TypedRequestHandlers['getGuides'] = (req, res) => {
     const guides = this.config.get('guides');
 
-    res.status(httpStatus.OK).json(guides);
+    res.status(StatusCodes.OK).json(guides);
   };
 }

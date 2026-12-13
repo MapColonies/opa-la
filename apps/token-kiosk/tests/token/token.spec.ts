@@ -4,7 +4,7 @@ import {} from '@map-colonies/vitest-utils';
 import { jsLogger } from '@map-colonies/js-logger';
 import nock, { abortPendingRequests, cleanAll } from 'nock';
 import { trace } from '@opentelemetry/api';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { createRequestSender, type RequestSender } from '@map-colonies/openapi-supertest';
 import type { RequestContext } from 'express-openid-connect';
 import type { RequestHandler } from 'express';
@@ -69,7 +69,7 @@ describe('token', function () {
 
   describe('Happy Path', function () {
     it('should return 200 status code and the token', async function () {
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, privateKey);
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, privateKey);
 
       const res = await requestSender.getToken();
 
@@ -88,7 +88,7 @@ describe('token', function () {
         },
       } as unknown as RequestContext;
       oidcContext = newUserContext;
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, privateKey);
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, privateKey);
 
       const firstRes = await requestSender.getToken();
       const secondRes = await requestSender.getToken();
@@ -103,7 +103,7 @@ describe('token', function () {
     });
 
     it('should return valid token structure with proper expiration format', async function () {
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, privateKey);
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, privateKey);
 
       const res = await requestSender.getToken();
 
@@ -125,10 +125,10 @@ describe('token', function () {
         },
       } as unknown as RequestContext;
       oidcContext = newUserContext;
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, privateKey);
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, privateKey);
       const firstRes = await requestSender.getToken();
 
-      expect(firstRes).toHaveProperty('statusCode', httpStatusCodes.OK);
+      expect(firstRes).toHaveProperty('statusCode', StatusCodes.OK);
 
       await drizzle
         .update(usersTable)
@@ -142,7 +142,7 @@ describe('token', function () {
 
       const secondRes = await requestSender.getToken();
 
-      expect(secondRes).toHaveProperty('statusCode', httpStatusCodes.OK);
+      expect(secondRes).toHaveProperty('statusCode', StatusCodes.OK);
 
       assertIsTokenResponse(firstRes.body);
       assertIsTokenResponse(secondRes.body);
@@ -168,12 +168,12 @@ describe('token', function () {
 
       oidcContext = bannedUserContext;
 
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, privateKey);
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, privateKey);
 
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.FORBIDDEN);
+      expect(res).toHaveProperty('statusCode', StatusCodes.FORBIDDEN);
     });
 
     it('should return 401 status code when user ID is missing', async function () {
@@ -186,7 +186,7 @@ describe('token', function () {
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.UNAUTHORIZED);
+      expect(res).toHaveProperty('statusCode', StatusCodes.UNAUTHORIZED);
     });
 
     it('should return 401 status code when user context is undefined', async function () {
@@ -194,7 +194,7 @@ describe('token', function () {
 
       const res = await requestSender.getToken();
 
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.UNAUTHORIZED);
+      expect(res).toHaveProperty('statusCode', StatusCodes.UNAUTHORIZED);
       expect(res).toSatisfyApiSpec();
     });
   });
@@ -209,12 +209,12 @@ describe('token', function () {
       } as unknown as RequestContext;
 
       oidcContext = newUserContext;
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.SERVICE_UNAVAILABLE);
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.SERVICE_UNAVAILABLE);
 
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when auth manager returns 404 for missing key', async function () {
@@ -226,14 +226,14 @@ describe('token', function () {
       } as unknown as RequestContext;
 
       oidcContext = newUserContext;
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.NOT_FOUND, {
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.NOT_FOUND, {
         message: 'Key not found',
       });
 
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when auth manager returns malformed key', async function () {
@@ -246,7 +246,7 @@ describe('token', function () {
       oidcContext = newUserContext;
       nock('http://localhost:8082')
         .get('/key/prod/latest')
-        .reply(httpStatusCodes.OK, {
+        .reply(StatusCodes.OK, {
           privateKey: { malformed: 'key' },
           environment: 'prod',
         });
@@ -254,7 +254,7 @@ describe('token', function () {
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when auth manager returns 500 error', async function () {
@@ -265,14 +265,14 @@ describe('token', function () {
         },
       } as unknown as RequestContext;
       oidcContext = newUserContext;
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.INTERNAL_SERVER_ERROR, {
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.INTERNAL_SERVER_ERROR, {
         message: 'Internal server error',
       });
 
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when network error occurs', async function () {
@@ -288,7 +288,7 @@ describe('token', function () {
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when auth manager returns invalid JSON', async function () {
@@ -299,12 +299,12 @@ describe('token', function () {
         },
       } as unknown as RequestContext;
       oidcContext = newUserContext;
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, 'invalid json');
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, 'invalid json');
 
       const res = await requestSender.getToken();
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when database connection fails', async function () {
@@ -315,7 +315,7 @@ describe('token', function () {
         },
       } as unknown as RequestContext;
       oidcContext = newUserContext;
-      nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, privateKey);
+      nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, privateKey);
       vi.spyOn(drizzle.query.users, 'findFirst').mockRejectedValue(new Error('Database connection failed'));
 
       // Mock database failure by intercepting the auth manager client
@@ -324,9 +324,9 @@ describe('token', function () {
       // This test might need more specific database error simulation
       // For now, just ensure the endpoint handles errors gracefully
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
 
-      expect([httpStatusCodes.OK, httpStatusCodes.INTERNAL_SERVER_ERROR]).toContain(res.statusCode);
+      expect([StatusCodes.OK, StatusCodes.INTERNAL_SERVER_ERROR]).toContain(res.statusCode);
     });
   });
 });

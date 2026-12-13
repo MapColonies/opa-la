@@ -1,5 +1,5 @@
 import { HttpError } from '@map-colonies/error-express-handler';
-import httpStatus from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { injectable, inject } from 'tsyringe';
 import { type Logger } from '@map-colonies/js-logger';
 import { DEFAULT_PAGE_SIZE, sortOptionParser } from '@map-colonies/drizzle-utils';
@@ -49,14 +49,14 @@ export class ConnectionController {
 
     const [connections, count] = await this.manager.getConnections(req.query ?? {}, paginationParams, sortParams);
 
-    return res.status(httpStatus.OK).json({ total: count, items: connections.map(responseConnectionToOpenApi) });
+    return res.status(StatusCodes.OK).json({ total: count, items: connections.map(responseConnectionToOpenApi) });
   };
 
   public getNamedConnections: TypedRequestHandlers['getClientConnections'] = async (req, res) => {
     this.logger.debug('executing #getNamedConnections handler');
 
     const [connections] = await this.manager.getConnections({ name: req.params.clientName });
-    return res.status(httpStatus.OK).json(connections.map(responseConnectionToOpenApi));
+    return res.status(StatusCodes.OK).json(connections.map(responseConnectionToOpenApi));
   };
 
   public getNamedEnvConnections: TypedRequestHandlers['getClientEnvironmentConnections'] = async (req, res) => {
@@ -64,7 +64,7 @@ export class ConnectionController {
 
     const [connections] = await this.manager.getConnections({ name: req.params.clientName, environment: [req.params.environment] });
 
-    return res.status(httpStatus.OK).json(connections.map(responseConnectionToOpenApi));
+    return res.status(StatusCodes.OK).json(connections.map(responseConnectionToOpenApi));
   };
 
   public getConnection: TypedRequestHandlers['getClientVersionedConnection'] = async (req, res, next) => {
@@ -72,10 +72,10 @@ export class ConnectionController {
 
     try {
       const connection = await this.manager.getConnection(req.params.clientName, req.params.environment, req.params.version);
-      return res.status(httpStatus.OK).json(responseConnectionToOpenApi(connection));
+      return res.status(StatusCodes.OK).json(responseConnectionToOpenApi(connection));
     } catch (error) {
       if (error instanceof ConnectionNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -86,10 +86,10 @@ export class ConnectionController {
 
     try {
       const connection = await this.manager.getLatestConnection(req.params.clientName, req.params.environment);
-      return res.status(httpStatus.OK).json(responseConnectionToOpenApi(connection));
+      return res.status(StatusCodes.OK).json(responseConnectionToOpenApi(connection));
     } catch (error) {
       if (error instanceof ConnectionNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -102,22 +102,22 @@ export class ConnectionController {
       const reqConnection = { ...req.body, createdAt: req.body.createdAt !== undefined ? new Date(req.body.createdAt) : undefined };
       const createdConnection = await this.manager.upsertConnection(reqConnection, req.query?.shouldIgnoreTokenErrors);
 
-      const returnStatus = createdConnection.version === 1 ? httpStatus.CREATED : httpStatus.OK;
+      const returnStatus = createdConnection.version === 1 ? StatusCodes.CREATED : StatusCodes.OK;
       return res.status(returnStatus).json(responseConnectionToOpenApi(createdConnection));
     } catch (error) {
       // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
       switch (true) {
         case error instanceof KeyNotFoundError:
-          (error as HttpError).status = httpStatus.BAD_REQUEST;
+          (error as HttpError).status = StatusCodes.BAD_REQUEST;
           break;
         case error instanceof DomainNotFoundError:
-          (error as HttpError).status = httpStatus.BAD_REQUEST;
+          (error as HttpError).status = StatusCodes.BAD_REQUEST;
           break;
         case error instanceof ClientNotFoundError:
-          (error as HttpError).status = httpStatus.NOT_FOUND;
+          (error as HttpError).status = StatusCodes.NOT_FOUND;
           break;
         case error instanceof ConnectionVersionMismatchError:
-          (error as HttpError).status = httpStatus.CONFLICT;
+          (error as HttpError).status = StatusCodes.CONFLICT;
           break;
       }
 
