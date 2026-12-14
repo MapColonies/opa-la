@@ -1,12 +1,12 @@
 /// <reference types="jest-extended" />
 import { beforeAll, describe, expect, it, afterEach, vi } from 'vitest';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { faker } from '@faker-js/faker';
 import 'jest-openapi';
 import type { Drizzle } from '@map-colonies/auth-core';
 import { clientTable, connectionTable, Environment } from '@map-colonies/auth-core';
-import type { ExpectResponseStatus, RequestSender } from '@map-colonies/openapi-helpers/requestSender';
-import { expectResponseStatusFactory } from '@map-colonies/openapi-helpers/requestSender';
+import type { ExpectResponseStatus, RequestSender } from '@map-colonies/openapi-supertest';
+import { expectResponseStatusFactory } from '@map-colonies/openapi-supertest';
 import { getFakeClient, getFakeConnection } from 'test-utils';
 import type { paths, operations } from 'auth-openapi';
 import { initEnvironment } from '../setup.js';
@@ -38,7 +38,7 @@ describe('client', function () {
 
         const res = await requestSender.getClients();
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toIncludeAllPartialMembers(clients);
       });
@@ -59,7 +59,7 @@ describe('client', function () {
           },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         expect((res.body as Exclude<typeof res.body, { message: string }>).items).toSatisfyAny((item) => item.name === name);
@@ -75,7 +75,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(0);
       });
@@ -95,7 +95,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(2);
       });
@@ -120,7 +120,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(PAGE_SIZE);
         expect(res.body.total).toBe(TOTAL_CLIENTS);
@@ -146,7 +146,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(PAGE_SIZE);
         expect(res.body.total).toBe(TOTAL_CLIENTS);
@@ -173,7 +173,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(EXPECTED_ITEMS_ON_LAST_PAGE);
         expect(res.body.total).toBe(TOTAL_CLIENTS);
@@ -196,7 +196,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
         expect(res.body.items).toHaveLength(clientNames.length);
@@ -223,7 +223,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
         const items = res.body.items;
@@ -253,7 +253,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toHaveLength(dates.length);
 
@@ -295,7 +295,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
         const returnedItems = res.body.items;
@@ -330,7 +330,7 @@ describe('client', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(0);
         expect(res.body.total).toBe(TOTAL_CLIENTS);
@@ -341,7 +341,7 @@ describe('client', function () {
 
         const res = await requestSender.createClient({ requestBody: client });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res).toHaveProperty('status', StatusCodes.CREATED);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject(client);
       });
@@ -355,7 +355,7 @@ describe('client', function () {
 
         const res = await requestSender.getClient({ pathParams: { clientName: client.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject(client);
       });
@@ -376,7 +376,7 @@ describe('client', function () {
           } as unknown as ApiClient,
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject({ ...client, description: 'xd', tags: ['a', 'b'] });
       });
@@ -395,12 +395,12 @@ describe('client', function () {
 
         const res = await requestSender.deleteClient({ pathParams: { clientName: client.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NO_CONTENT);
+        expect(res).toHaveProperty('status', StatusCodes.NO_CONTENT);
         expect(res).toSatisfyApiSpec();
 
         const getRes = await requestSender.getClient({ pathParams: { clientName: client.name } });
 
-        expect(getRes).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(getRes).toHaveProperty('status', StatusCodes.NOT_FOUND);
       });
     });
   });
@@ -413,7 +413,7 @@ describe('client', function () {
 
         const res = await requestSender.createClient({ requestBody: client });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'request/body/name must NOT have fewer than 2 characters' });
       });
@@ -424,7 +424,7 @@ describe('client', function () {
 
         const res = await requestSender.createClient({ requestBody: client });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'request/body/name must NOT have more than 32 characters' });
       });
@@ -434,11 +434,11 @@ describe('client', function () {
 
         const res1 = await requestSender.createClient({ requestBody: client });
 
-        expect(res1).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res1).toHaveProperty('status', StatusCodes.CREATED);
 
         const res2 = await requestSender.createClient({ requestBody: client });
 
-        expect(res2).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res2).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res2).toSatisfyApiSpec();
         expect(res2.body).toStrictEqual({ message: 'client already exists' });
       });
@@ -448,7 +448,7 @@ describe('client', function () {
       it('should return 404 status code if the client was not found', async function () {
         const res = await requestSender.getClient({ pathParams: { clientName: 'lol' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: "A client with the given name doesn't exists in the database" });
       });
@@ -463,7 +463,7 @@ describe('client', function () {
           requestBody: client,
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'client with given name was not found' });
       });
@@ -481,13 +481,13 @@ describe('client', function () {
 
         const res = await requestSender.deleteClient({ pathParams: { clientName: client.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'client is in use by connections' });
 
         const getRes = await requestSender.getClient({ pathParams: { clientName: client.name } });
 
-        expect(getRes).toHaveProperty('status', httpStatusCodes.OK);
+        expect(getRes).toHaveProperty('status', StatusCodes.OK);
       });
 
       it.each([
@@ -501,18 +501,18 @@ describe('client', function () {
 
         const res = await requestSender.deleteClient({ pathParams: { clientName: client.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
 
         const getRes = await requestSender.getClient({ pathParams: { clientName: client.name } });
 
-        expect(getRes).toHaveProperty('status', httpStatusCodes.OK);
+        expect(getRes).toHaveProperty('status', StatusCodes.OK);
       });
 
       it('should return 400 status code if the client name is too short', async function () {
         const res = await requestSender.deleteClient({ pathParams: { clientName: 'ab' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'request/params/clientName must NOT have fewer than 3 characters' });
       });
@@ -520,7 +520,7 @@ describe('client', function () {
       it('should return 404 status code if the client does not exist', async function () {
         const res = await requestSender.deleteClient({ pathParams: { clientName: faker.string.alpha(16) } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'client with given name was not found' });
       });
@@ -540,7 +540,7 @@ describe('client', function () {
 
         const res = await requestSender.getClients();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -551,7 +551,7 @@ describe('client', function () {
 
         const res = await requestSender.createClient({ requestBody: getFakeClient(false) as unknown as ApiClient });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -562,7 +562,7 @@ describe('client', function () {
 
         const res = await requestSender.getClient({ pathParams: { clientName: 'avi' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -576,7 +576,7 @@ describe('client', function () {
           requestBody: getFakeClient(false) as unknown as ApiClient,
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });

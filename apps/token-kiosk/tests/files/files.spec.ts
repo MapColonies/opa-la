@@ -3,9 +3,9 @@ import { addWeeks } from 'date-fns';
 import { jsLogger } from '@map-colonies/js-logger';
 import nock, { abortPendingRequests, cleanAll } from 'nock';
 import { trace } from '@opentelemetry/api';
-import httpStatusCodes from 'http-status-codes';
-import type { RequestSender } from '@map-colonies/openapi-helpers/requestSender';
-import { createRequestSender } from '@map-colonies/openapi-helpers/requestSender';
+import { StatusCodes } from 'http-status-codes';
+import type { RequestSender } from '@map-colonies/openapi-supertest';
+import { createRequestSender } from '@map-colonies/openapi-supertest';
 import type { RequestContext } from 'express-openid-connect';
 import type { RequestHandler } from 'express';
 import type { paths, operations } from 'token-openapi';
@@ -35,7 +35,7 @@ describe('guides', function () {
 
   beforeEach(async function () {
     const middlewareMock: RequestHandler = (req, res, next) => {
-      req.oidc = oidcContext as unknown as RequestContext;
+      req.oidc = oidcContext;
       next();
     };
 
@@ -50,7 +50,7 @@ describe('guides', function () {
 
     requestSender = await createRequestSender<paths, operations>(OPENAPI_PATH, app);
     drizzle = container.resolve<Drizzle>(SERVICES.DRIZZLE);
-    nock('http://localhost:8082').get('/key/prod/latest').reply(httpStatusCodes.OK, privateKey);
+    nock('http://localhost:8082').get('/key/prod/latest').reply(StatusCodes.OK, privateKey);
 
     await drizzle
       .insert(usersTable)
@@ -68,12 +68,12 @@ describe('guides', function () {
 
   describe('Happy Path', function () {
     it('should return 200 status code a qlr file', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, goodResponse);
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, goodResponseMultilayer);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, goodResponse);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, goodResponseMultilayer);
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
-      expect(res.status).toBe(httpStatusCodes.OK);
+      expect(res.status).toBe(StatusCodes.OK);
       expect(res).toSatisfyApiSpec();
       expect(res.headers['content-disposition']).toMatch(/attachment; filename="mapcolonies-layers-\d{4}-\d{2}-\d{2}\.qlr"/);
       expect(res.headers['content-type']).toBe('application/xml; charset=utf-8');
@@ -81,12 +81,12 @@ describe('guides', function () {
     });
 
     it('should return 200 status code a lyrx file', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, goodResponse);
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, goodResponseMultilayer);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, goodResponse);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, goodResponseMultilayer);
 
       const res = await requestSender.getFile({ pathParams: { type: 'lyrx' } });
 
-      expect(res.status).toBe(httpStatusCodes.OK);
+      expect(res.status).toBe(StatusCodes.OK);
       expect(res).toSatisfyApiSpec();
       expect(res.headers['content-disposition']).toMatch(/attachment; filename="mapcolonies-layers-\d{4}-\d{2}-\d{2}\.lyrx"/);
       expect(res.headers['content-type']).toBe('application/json; charset=utf-8');
@@ -103,7 +103,7 @@ describe('guides', function () {
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.UNAUTHORIZED);
+      expect(res).toHaveProperty('statusCode', StatusCodes.UNAUTHORIZED);
     });
 
     it('should return 403 status code when user is banned', async function () {
@@ -125,36 +125,36 @@ describe('guides', function () {
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.FORBIDDEN);
+      expect(res).toHaveProperty('statusCode', StatusCodes.FORBIDDEN);
     });
   });
 
   describe('Sad Path', function () {
     it('should return 500 status code when the catalog service is unavailable', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.SERVICE_UNAVAILABLE);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.SERVICE_UNAVAILABLE);
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when catalog service returns 404', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.NOT_FOUND);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.NOT_FOUND);
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code if the catalog service returns 500', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.INTERNAL_SERVER_ERROR);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.INTERNAL_SERVER_ERROR);
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when network error occurs', async function () {
@@ -163,43 +163,43 @@ describe('guides', function () {
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 if the server returns an empty response', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, '');
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, '');
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when the catalog service returns invalid XML', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, '<invalidXml>');
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, '<invalidXml>');
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when catalog service response is missing some fields', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, partialResponse);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, partialResponse);
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 if the catalog service returns a catalog response with no entries', async function () {
-      nock('http://localhost:8085').post('/api/raster/v1').reply(httpStatusCodes.OK, emptyResponse);
+      nock('http://localhost:8085').post('/api/raster/v1').reply(StatusCodes.OK, emptyResponse);
 
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
 
     it('should return 500 status code when database connection fails', async function () {
@@ -208,7 +208,7 @@ describe('guides', function () {
       const res = await requestSender.getFile({ pathParams: { type: 'qlr' } });
 
       expect(res).toSatisfyApiSpec();
-      expect(res).toHaveProperty('statusCode', httpStatusCodes.INTERNAL_SERVER_ERROR);
+      expect(res).toHaveProperty('statusCode', StatusCodes.INTERNAL_SERVER_ERROR);
     });
   });
 });

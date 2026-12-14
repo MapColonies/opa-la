@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, beforeAll, vi } from 'vitest';
 import { jsLogger } from '@map-colonies/js-logger';
 import { trace } from '@opentelemetry/api';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { faker } from '@faker-js/faker';
 import 'jest-openapi';
 import { Pool } from 'pg';
 import type { Drizzle } from '@map-colonies/auth-core';
 import { connectionTable, domainTable, Environment } from '@map-colonies/auth-core';
-import type { ExpectResponseStatus, RequestSender } from '@map-colonies/openapi-helpers/requestSender';
-import { createRequestSender, expectResponseStatusFactory } from '@map-colonies/openapi-helpers/requestSender';
+import type { ExpectResponseStatus, RequestSender } from '@map-colonies/openapi-supertest';
+import { createRequestSender, expectResponseStatusFactory } from '@map-colonies/openapi-supertest';
 import { getFakeConnection } from 'test-utils';
 import type { paths, operations } from 'auth-openapi';
 import { getApp } from '@src/app.js';
@@ -32,7 +32,7 @@ describe('domain', function () {
   async function listDomains(): Promise<{ name: string }[]> {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     const res = await requestSender.getDomains({ queryParams: { page_size: MAX_PAGE_SIZE } });
-    expectResponseStatus(res, httpStatusCodes.OK);
+    expectResponseStatus(res, StatusCodes.OK);
     return res.body.items;
   }
 
@@ -43,7 +43,7 @@ describe('domain', function () {
 
         const res = await requestSender.getDomains();
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
         const returnedItems = res.body.items;
@@ -58,7 +58,7 @@ describe('domain', function () {
 
         const res = await requestSender.createDomain({ requestBody: domain });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res).toHaveProperty('status', StatusCodes.CREATED);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ name: 'aviavi' });
       });
@@ -77,7 +77,7 @@ describe('domain', function () {
 
         const res = await requestSender.deleteDomain({ pathParams: { domainName: name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NO_CONTENT);
+        expect(res).toHaveProperty('status', StatusCodes.NO_CONTENT);
         expect(res).toSatisfyApiSpec();
 
         expect(await listDomains()).not.toContainEqual({ name });
@@ -92,7 +92,7 @@ describe('domain', function () {
 
         const res = await requestSender.createDomain({ requestBody: domain });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'request/body/name must NOT have fewer than 2 characters' });
       });
@@ -102,7 +102,7 @@ describe('domain', function () {
 
         const res = await requestSender.createDomain({ requestBody: domain });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'request/body/name must NOT have more than 32 characters' });
       });
@@ -112,11 +112,11 @@ describe('domain', function () {
 
         const res1 = await requestSender.createDomain({ requestBody: domain });
 
-        expect(res1).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res1).toHaveProperty('status', StatusCodes.CREATED);
 
         const res2 = await requestSender.createDomain({ requestBody: domain });
 
-        expect(res2).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res2).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res2).toSatisfyApiSpec();
         expect(res2.body).toStrictEqual({ message: 'domain already exists' });
       });
@@ -134,7 +134,7 @@ describe('domain', function () {
 
         const res = await requestSender.deleteDomain({ pathParams: { domainName: name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'domain is in use by connections' });
 
@@ -151,7 +151,7 @@ describe('domain', function () {
 
         const res = await requestSender.deleteDomain({ pathParams: { domainName: name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -164,7 +164,7 @@ describe('domain', function () {
 
         const res = await requestSender.deleteDomain({ pathParams: { domainName: name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -176,7 +176,7 @@ describe('domain', function () {
         for (const name of names) {
           const res = await requestSender.deleteDomain({ pathParams: { domainName: name } });
 
-          expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+          expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
           expect(res).toSatisfyApiSpec();
         }
       });
@@ -184,7 +184,7 @@ describe('domain', function () {
       it('should return 400 status code if the domain name is too short', async function () {
         const res = await requestSender.deleteDomain({ pathParams: { domainName: 'a' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'request/params/domainName must NOT have fewer than 2 characters' });
       });
@@ -192,7 +192,7 @@ describe('domain', function () {
       it('should return 404 status code if the domain does not exist', async function () {
         const res = await requestSender.deleteDomain({ pathParams: { domainName: faker.string.alpha(16) } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual({ message: 'domain not found' });
       });
@@ -223,7 +223,7 @@ describe('domain', function () {
 
         const res = await mockedSender.getDomains();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -235,7 +235,7 @@ describe('domain', function () {
 
         const res = await mockedSender.createDomain({ requestBody: domain });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });

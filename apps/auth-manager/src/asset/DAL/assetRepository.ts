@@ -1,4 +1,4 @@
-import { and, desc, eq, max } from 'drizzle-orm';
+import { desc, eq, max } from 'drizzle-orm';
 import { assetTable, type DrizzleTx, type Drizzle } from '@map-colonies/auth-core';
 import { inject, Lifecycle, scoped } from 'tsyringe';
 import { SERVICES } from '@common/constants';

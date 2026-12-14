@@ -1,5 +1,5 @@
 import { HttpError } from '@map-colonies/error-express-handler';
-import httpStatus from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { injectable, inject } from 'tsyringe';
 import { type Logger } from '@map-colonies/js-logger';
 import type { TypedRequestHandlers } from 'auth-openapi';
@@ -14,26 +14,18 @@ export class KeyController {
     @inject(KeyManager) private readonly manager: KeyManager
   ) {}
 
-  public getLatestKeys: TypedRequestHandlers['getLastestKeys'] = async (req, res, next) => {
+  public getLatestKeys: TypedRequestHandlers['getLastestKeys'] = async (req, res) => {
     this.logger.debug('executing #getLatestKeys handler');
 
-    try {
-      const keys = await this.manager.getLatestKeys();
-      return res.status(httpStatus.OK).json(keys);
-    } catch (error) {
-      return next(error);
-    }
+    const keys = await this.manager.getLatestKeys();
+    return res.status(StatusCodes.OK).json(keys);
   };
 
-  public getKeys: TypedRequestHandlers['getKeys'] = async (req, res, next) => {
+  public getKeys: TypedRequestHandlers['getKeys'] = async (req, res) => {
     this.logger.debug('executing #getKeys handler');
 
-    try {
-      const keys = await this.manager.getEnvKeys(req.params.environment);
-      return res.status(httpStatus.OK).json(keys);
-    } catch (error) {
-      return next(error);
-    }
+    const keys = await this.manager.getEnvKeys(req.params.environment);
+    return res.status(StatusCodes.OK).json(keys);
   };
 
   public getKey: TypedRequestHandlers['getSpecificKey'] = async (req, res, next) => {
@@ -41,10 +33,10 @@ export class KeyController {
 
     try {
       const key = await this.manager.getKey(req.params.environment, req.params.version);
-      return res.status(httpStatus.OK).json(key);
+      return res.status(StatusCodes.OK).json(key);
     } catch (error) {
       if (error instanceof KeyNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -55,10 +47,10 @@ export class KeyController {
 
     try {
       const key = await this.manager.getLatestKey(req.params.environment);
-      return res.status(httpStatus.OK).json(key);
+      return res.status(StatusCodes.OK).json(key);
     } catch (error) {
       if (error instanceof KeyNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       return next(error);
     }
@@ -70,11 +62,11 @@ export class KeyController {
     try {
       const createdKey = await this.manager.upsertKey(req.body);
 
-      const returnStatus = createdKey.version === 1 ? httpStatus.CREATED : httpStatus.OK;
+      const returnStatus = createdKey.version === 1 ? StatusCodes.CREATED : StatusCodes.OK;
       return res.status(returnStatus).json(createdKey);
     } catch (error) {
       if (error instanceof KeyVersionMismatchError) {
-        (error as HttpError).status = httpStatus.CONFLICT;
+        (error as HttpError).status = StatusCodes.CONFLICT;
       }
       return next(error);
     }

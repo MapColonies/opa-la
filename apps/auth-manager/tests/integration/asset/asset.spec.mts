@@ -1,11 +1,11 @@
 /// <reference types="jest-extended" />
 import { describe, expect, it, vi, beforeAll, afterEach } from 'vitest';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import type { DependencyContainer } from 'tsyringe';
 import 'jest-openapi';
 import { type Asset, assetTable, AssetType, type Drizzle, Environment, type NewAsset } from '@map-colonies/auth-core';
 import { faker } from '@faker-js/faker';
-import type { RequestSender } from '@map-colonies/openapi-helpers/requestSender';
+import type { RequestSender } from '@map-colonies/openapi-supertest';
 import { getFakeAsset } from 'test-utils';
 import type { paths, operations } from 'auth-openapi';
 import { AssetRepository } from '@src/asset/DAL/assetRepository.js';
@@ -37,7 +37,7 @@ describe('client', function () {
 
         const res = await requestSender.getAssets();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
         const returned = (res.body as AssetVersion[]).filter((a) => a.name === asset.name || a.name === otherAsset.name);
@@ -59,9 +59,9 @@ describe('client', function () {
         const npRes = await requestSender.getAssets({ queryParams: { environment: ['np'] } });
         const prodRes = await requestSender.getAssets({ queryParams: { environment: ['prod'] } });
 
-        expect(npRes).toHaveProperty('status', httpStatusCodes.OK);
+        expect(npRes).toHaveProperty('status', StatusCodes.OK);
         expect((npRes.body as AssetVersion[]).filter((a) => a.name === asset.name)).toMatchObject([{ version: 1 }]);
-        expect(prodRes).toHaveProperty('status', httpStatusCodes.OK);
+        expect(prodRes).toHaveProperty('status', StatusCodes.OK);
         expect((prodRes.body as AssetVersion[]).filter((a) => a.name === asset.name)).toMatchObject([{ version: 2 }]);
       });
 
@@ -78,7 +78,7 @@ describe('client', function () {
 
         const res = await requestSender.getAssets({ queryParams: { environment: ['prod'] } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toSatisfyAll((a: Asset) => a.environment.includes(Environment.PROD));
       });
@@ -95,7 +95,7 @@ describe('client', function () {
 
         const res = await requestSender.getAssets({ queryParams: { type: AssetType.DATA } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toSatisfyAll((a: Asset) => a.type === AssetType.DATA);
       });
@@ -109,7 +109,7 @@ describe('client', function () {
 
         delete asset.createdAt;
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res).toHaveProperty('status', StatusCodes.CREATED);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject({ ...asset, value: asset.value.toString('base64') });
       });
@@ -122,7 +122,7 @@ describe('client', function () {
 
         const res = await requestSender.upsertAsset({ requestBody: { ...asset, value: asset.value.toString('base64') } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject({ ...asset, version: 2, value: asset.value.toString('base64') });
       });
@@ -138,7 +138,7 @@ describe('client', function () {
           requestBody: { ...asset, environment: [Environment.PROD], value: asset.value.toString('base64') },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
 
         const versions = await drizzle.query.asset.findMany({ where: { name: asset.name }, orderBy: { version: 'asc' } });
 
@@ -158,7 +158,7 @@ describe('client', function () {
 
         const res = await requestSender.getAsset({ pathParams: { assetName: asset.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toSatisfyAll((a: NewAsset) => a.name === asset.name);
       });
@@ -171,7 +171,7 @@ describe('client', function () {
 
         const res = await requestSender.getVersionedAsset({ pathParams: { assetName: asset.name, version: asset.version } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         expect(res.body).toStrictEqual({ ...asset, value: asset.value.toString('base64'), createdAt: expect.any(String) });
@@ -189,7 +189,7 @@ describe('client', function () {
 
         const res = await requestSender.getLatestAsset({ pathParams: { assetName: baseAsset.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         expect(res.body).toStrictEqual({ ...expectedAsset, value: expectedAsset!.value.toString('base64'), createdAt: expect.any(String) });
@@ -201,7 +201,7 @@ describe('client', function () {
 
         const res = await requestSender.getLatestAsset({ pathParams: { assetName: asset.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         expect(res.body).toStrictEqual({ ...asset, createdAt: expect.any(String), value: asset.value.toString('base64') });
@@ -220,7 +220,7 @@ describe('client', function () {
           } as unknown as paths['/asset']['post']['requestBody']['content']['application/json'],
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -235,7 +235,7 @@ describe('client', function () {
 
         const res = await requestSender.upsertAsset({ requestBody: { ...asset, ...override, value: asset.value.toString('base64') } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -248,7 +248,7 @@ describe('client', function () {
 
         const res = await requestSender.upsertAsset({ requestBody: { ...asset, value: asset.value.toString('base64'), version: 2 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -257,7 +257,7 @@ describe('client', function () {
           requestBody: { ...getFakeAsset(), value: getFakeAsset().value.toString('base64'), version: 2 },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -266,7 +266,7 @@ describe('client', function () {
       it('should return 400 if name value is not valid', async function () {
         const res = await requestSender.getAsset({ pathParams: { assetName: 'AI' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -275,14 +275,14 @@ describe('client', function () {
       it('should return 400 if version value is not valid', async function () {
         const res = await requestSender.getVersionedAsset({ pathParams: { assetName: 'avi', version: -1 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
       it("should return 404 if the asset doesn't exist", async function () {
         const res = await requestSender.getVersionedAsset({ pathParams: { assetName: 'avi', version: 999 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -291,14 +291,14 @@ describe('client', function () {
       it('should return 400 if assetName value is not valid', async function () {
         const res = await requestSender.getLatestAsset({ pathParams: { assetName: 'AI' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
       it('should return 404 if no asset exists with the given name', async function () {
         const res = await requestSender.getLatestAsset({ pathParams: { assetName: 'nonexistent' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -317,7 +317,7 @@ describe('client', function () {
 
         const res = await requestSender.getAssets();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -330,7 +330,7 @@ describe('client', function () {
 
         const res = await requestSender.upsertAsset({ requestBody: { ...asset, value: asset.value.toString('base64') } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -342,7 +342,7 @@ describe('client', function () {
 
           const res = await requestSender.getAsset({ pathParams: { assetName: 'avi' } });
 
-          expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+          expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
           expect(res).toSatisfyApiSpec();
         });
       });
@@ -355,7 +355,7 @@ describe('client', function () {
 
           const res = await requestSender.getVersionedAsset({ pathParams: { assetName: 'avi', version: 1 } });
 
-          expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+          expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
           expect(res).toSatisfyApiSpec();
         });
       });
@@ -367,7 +367,7 @@ describe('client', function () {
 
           const res = await requestSender.getLatestAsset({ pathParams: { assetName: 'avi' } });
 
-          expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+          expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
           expect(res).toSatisfyApiSpec();
         });
       });

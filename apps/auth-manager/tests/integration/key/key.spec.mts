@@ -1,8 +1,8 @@
 /// <reference types="jest-extended" />
 import { describe, expect, it, vi, beforeAll, afterEach } from 'vitest';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import 'jest-openapi';
-import type { RequestSender } from '@map-colonies/openapi-helpers/requestSender';
+import type { RequestSender } from '@map-colonies/openapi-supertest';
 import { eq } from 'drizzle-orm';
 import type { Drizzle, Environments, Key } from '@map-colonies/auth-core';
 import { Environment, keyTable } from '@map-colonies/auth-core';
@@ -38,7 +38,7 @@ describe('key', function () {
         await drizzle.insert(keyTable).values(keys).onConflictDoNothing();
         const res = await requestSender.getLastestKeys();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toIncludeAllPartialMembers([keys[2], keys[1]]);
         expect(res.body).not.toIncludeAnyMembers([keys[0]]);
@@ -51,7 +51,7 @@ describe('key', function () {
 
         const res = await requestSender.upsertKey({ requestBody: { version: 1, environment: Environment.PROD, privateKey, publicKey } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res).toHaveProperty('status', StatusCodes.CREATED);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject({ version: 1, environment: Environment.PROD, privateKey, publicKey });
       });
@@ -62,7 +62,7 @@ describe('key', function () {
 
         const res = await requestSender.upsertKey({ requestBody: { version: 1, environment: Environment.PROD, privateKey, publicKey } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject({ version: 2, environment: Environment.PROD, privateKey, publicKey });
       });
@@ -82,7 +82,7 @@ describe('key', function () {
 
         const res = await requestSender.getKeys({ pathParams: { environment: Environment.STAGE } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toIncludeAllMembers(keys);
       });
@@ -96,7 +96,7 @@ describe('key', function () {
 
         const res = await requestSender.getSpecificKey({ pathParams: { environment: Environment.NP, version: 3 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual(key);
       });
@@ -117,7 +117,7 @@ describe('key', function () {
 
         const res = await requestSender.getLatestKey({ pathParams: { environment: Environment.STAGE } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual(expectedKey);
       });
@@ -132,7 +132,7 @@ describe('key', function () {
 
         const res = await requestSender.getLatestKey({ pathParams: { environment: Environment.PROD } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toStrictEqual(key);
       });
@@ -148,7 +148,7 @@ describe('key', function () {
           requestBody: { environment: Environment.NP, version: 3, privateKey } as components['schemas']['key'],
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -157,7 +157,7 @@ describe('key', function () {
 
         const res = await requestSender.upsertKey({ requestBody: { environment: Environment.NP, version: 99, privateKey, publicKey } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -169,7 +169,7 @@ describe('key', function () {
 
         const res = await requestSender.upsertKey({ requestBody: { environment: Environment.NP, version: 2, privateKey, publicKey } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -178,7 +178,7 @@ describe('key', function () {
       it('should return 400 if environment value is not valid', async function () {
         const res = await requestSender.getKeys({ pathParams: { environment: 'avi' as Environments } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -187,14 +187,14 @@ describe('key', function () {
       it('should return 400 if version value is not valid', async function () {
         const res = await requestSender.getSpecificKey({ pathParams: { environment: Environment.PROD, version: -1 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
       it("should return 404 if the key doesn't exist", async function () {
         const res = await requestSender.getSpecificKey({ pathParams: { environment: Environment.PROD, version: 999 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -203,7 +203,7 @@ describe('key', function () {
       it('should return 400 if environment value is not valid', async function () {
         const res = await requestSender.getLatestKey({ pathParams: { environment: 'avi' as Environments } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -213,7 +213,7 @@ describe('key', function () {
 
         const res = await requestSender.getLatestKey({ pathParams: { environment: Environment.PROD } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -231,7 +231,7 @@ describe('key', function () {
 
         const res = await requestSender.getLastestKeys();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -244,7 +244,7 @@ describe('key', function () {
 
         const res = await requestSender.upsertKey({ requestBody: { environment: Environment.NP, version: 1, privateKey, publicKey } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -254,7 +254,7 @@ describe('key', function () {
 
           const res = await requestSender.getKeys({ pathParams: { environment: Environment.NP } });
 
-          expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+          expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
           expect(res).toSatisfyApiSpec();
         });
       });
@@ -265,7 +265,7 @@ describe('key', function () {
 
           const res = await requestSender.getSpecificKey({ pathParams: { environment: Environment.NP, version: 1 } });
 
-          expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+          expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
           expect(res).toSatisfyApiSpec();
         });
       });
@@ -277,7 +277,7 @@ describe('key', function () {
 
           const res = await requestSender.getLatestKey({ pathParams: { environment: Environment.NP } });
 
-          expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+          expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
           expect(res).toSatisfyApiSpec();
         });
       });

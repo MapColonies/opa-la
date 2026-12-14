@@ -1,13 +1,13 @@
 /// <reference types="jest-extended" />
 import { beforeEach, describe, expect, it, vi, beforeAll, afterEach } from 'vitest';
-import httpStatusCodes from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import type { DependencyContainer } from 'tsyringe';
 import 'jest-openapi';
 import type { Drizzle, Connection, Environments } from '@map-colonies/auth-core';
 import { clientTable, connectionTable, domainTable, Environment, keyTable } from '@map-colonies/auth-core';
 import { faker } from '@faker-js/faker';
-import type { ExpectResponseStatus, RequestSender } from '@map-colonies/openapi-helpers/requestSender';
-import { expectResponseStatusFactory } from '@map-colonies/openapi-helpers/requestSender';
+import type { ExpectResponseStatus, RequestSender } from '@map-colonies/openapi-supertest';
+import { expectResponseStatusFactory } from '@map-colonies/openapi-supertest';
 import { getRealKeys, getFakeClient, getFakeConnection } from 'test-utils';
 import type { paths, operations } from 'auth-openapi';
 import { ConnectionRepository } from '@src/connection/DAL/connectionRepository.js';
@@ -61,13 +61,10 @@ describe('connection', function () {
       it('should return 200 status code and all the connections', async function () {
         const res = await requestSender.getConnections();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
-        // @ts-expect-error need to solve as openapi-helpers is not typed correctly
-        const returnedItems = res.body.items as IConnection[];
-
-        expect(returnedItems).toBeArray();
+        expect(res.body.items).toBeArray();
       });
 
       it.each([
@@ -91,7 +88,7 @@ describe('connection', function () {
           },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         expect((res.body as Exclude<typeof res.body, { message: string }>).items).toSatisfyAny((item) => item.name === name);
@@ -109,7 +106,7 @@ describe('connection', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(0);
       });
@@ -122,7 +119,7 @@ describe('connection', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(3);
       });
@@ -141,7 +138,7 @@ describe('connection', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(4);
       });
@@ -164,7 +161,7 @@ describe('connection', function () {
           },
         });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body.items).toBeArrayOfSize(1);
       });
@@ -172,7 +169,7 @@ describe('connection', function () {
       it('should return 200 status code and all the connections with specific env', async function () {
         const res = await requestSender.getConnections({ queryParams: { environment: [Environment.PROD] } });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
         const returnedItems = res.body.items;
@@ -183,7 +180,7 @@ describe('connection', function () {
       it('should return 200 status code and all the connections with specific domain', async function () {
         const res = await requestSender.getConnections({ queryParams: { domains: ['test'] } });
 
-        expectResponseStatus(res, httpStatusCodes.OK);
+        expectResponseStatus(res, StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
 
         const returnedItems = res.body.items;
@@ -203,7 +200,7 @@ describe('connection', function () {
 
         delete connection.createdAt;
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res).toHaveProperty('status', StatusCodes.CREATED);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject(connection);
         expect(res.body).toHaveProperty('token', connection.token);
@@ -221,7 +218,7 @@ describe('connection', function () {
 
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toMatchObject({ ...connection, version: 2 });
       });
@@ -237,7 +234,7 @@ describe('connection', function () {
         const res = await requestSender.upsertConnection({ requestBody: connection, queryParams: { shouldIgnoreTokenErrors: true } });
         delete connection.createdAt;
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res).toHaveProperty('status', StatusCodes.CREATED);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toHaveProperty('token', '');
       });
@@ -261,7 +258,7 @@ describe('connection', function () {
 
         const res = await requestSender.upsertConnection({ requestBody: { ...connection, token: '' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toHaveProperty('token', expect.stringMatching(/^.+$/));
       });
@@ -276,7 +273,7 @@ describe('connection', function () {
 
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CREATED);
+        expect(res).toHaveProperty('status', StatusCodes.CREATED);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toHaveProperty('origins', ['http://example.com', 'http://foo.com', 'https://*.test.com']);
       });
@@ -286,7 +283,7 @@ describe('connection', function () {
       it('should return 200 status code all the connections with the specific name', async function () {
         const res = await requestSender.getClientConnections({ pathParams: { clientName: connections[0]!.name } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toSatisfyAll((c: Connection) => c.name === connections[0]!.name);
       });
@@ -298,7 +295,7 @@ describe('connection', function () {
           pathParams: { clientName: connections[0]!.name, environment: Environment.PROD },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         expect(res.body).toSatisfyAll((c: Connection) => c.name === connections[0]!.name && c.environment === Environment.PROD);
       });
@@ -310,7 +307,7 @@ describe('connection', function () {
           pathParams: { clientName: connections[2]!.name, environment: connections[2]!.environment, version: connections[2]!.version },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         expect(res.body).toStrictEqual({ ...connections[2], createdAt: expect.any(String) });
@@ -325,7 +322,7 @@ describe('connection', function () {
           pathParams: { clientName: connections[0]!.name, environment: Environment.PROD },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         expect(res.body).toStrictEqual({ ...expectedConnection, createdAt: expect.any(String) });
@@ -338,7 +335,7 @@ describe('connection', function () {
           pathParams: { clientName: connections[0]!.name, environment: Environment.NP },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.OK);
+        expect(res).toHaveProperty('status', StatusCodes.OK);
         expect(res).toSatisfyApiSpec();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         expect(res.body).toStrictEqual({ ...expectedConnection, createdAt: expect.any(String) });
@@ -352,7 +349,7 @@ describe('connection', function () {
         const connection = getFakeConnection(false, { name: clients[0]!.name, domains: [] });
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -361,7 +358,7 @@ describe('connection', function () {
         connection.domains = ['c'];
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -370,7 +367,7 @@ describe('connection', function () {
         connection.token = '';
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -379,7 +376,7 @@ describe('connection', function () {
         // connection.name = faker.string.alpha(5);
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -387,7 +384,7 @@ describe('connection', function () {
         const { createdAt, ...connection } = connections[0]!;
         const res = await requestSender.upsertConnection({ requestBody: { ...connection, version: 5 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -398,7 +395,7 @@ describe('connection', function () {
 
         const res = await requestSender.upsertConnection({ requestBody: { ...getFakeConnection(), name: client.name, version: 2 } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.CONFLICT);
+        expect(res).toHaveProperty('status', StatusCodes.CONFLICT);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -407,7 +404,7 @@ describe('connection', function () {
       it('should return 400 if name value is not valid', async function () {
         const res = await requestSender.getClientConnections({ pathParams: { clientName: 'AI' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -418,7 +415,7 @@ describe('connection', function () {
           pathParams: { clientName: 'avi', environment: 'avi' as Environments },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -429,7 +426,7 @@ describe('connection', function () {
           pathParams: { clientName: 'avi', environment: Environment.STAGE, version: -1 },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -438,7 +435,7 @@ describe('connection', function () {
           pathParams: { clientName: 'avi', environment: Environment.STAGE, version: 999 },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -449,7 +446,7 @@ describe('connection', function () {
           pathParams: { clientName: 'AI', environment: Environment.STAGE },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -458,7 +455,7 @@ describe('connection', function () {
           pathParams: { clientName: 'avi', environment: 'avi' as Environments },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.BAD_REQUEST);
+        expect(res).toHaveProperty('status', StatusCodes.BAD_REQUEST);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -467,7 +464,7 @@ describe('connection', function () {
           pathParams: { clientName: 'avi', environment: Environment.STAGE },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.NOT_FOUND);
+        expect(res).toHaveProperty('status', StatusCodes.NOT_FOUND);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -490,7 +487,7 @@ describe('connection', function () {
 
         const res = await requestSender.getConnections();
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -505,7 +502,7 @@ describe('connection', function () {
 
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
 
@@ -518,7 +515,7 @@ describe('connection', function () {
 
         const res = await requestSender.upsertConnection({ requestBody: connection });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -529,7 +526,7 @@ describe('connection', function () {
 
         const res = await requestSender.getClientConnections({ pathParams: { clientName: 'avi' } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -540,7 +537,7 @@ describe('connection', function () {
 
         const res = await requestSender.getClientEnvironmentConnections({ pathParams: { clientName: 'avi', environment: Environment.NP } });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -558,7 +555,7 @@ describe('connection', function () {
           pathParams: { clientName: clients[0]!.name, environment: Environment.NP, version: 1 },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });
@@ -572,7 +569,7 @@ describe('connection', function () {
           pathParams: { clientName: connections[0]!.name, environment: Environment.NP },
         });
 
-        expect(res).toHaveProperty('status', httpStatusCodes.INTERNAL_SERVER_ERROR);
+        expect(res).toHaveProperty('status', StatusCodes.INTERNAL_SERVER_ERROR);
         expect(res).toSatisfyApiSpec();
       });
     });

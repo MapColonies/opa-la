@@ -1,7 +1,6 @@
 import { type Logger } from '@map-colonies/js-logger';
 import { type Connection, connectionTable, type DrizzleTx, Environments, type NewConnection, type Drizzle } from '@map-colonies/auth-core';
 import { inject, injectable } from 'tsyringe';
-import { JWK } from 'jose';
 import { paths } from 'auth-openapi';
 import { ilike, SQL, inArray, eq, arrayContains, count, and, desc, countDistinct, sql } from 'drizzle-orm';
 import { sortOptionsToOrderBy } from '@map-colonies/drizzle-utils';
@@ -192,7 +191,7 @@ export class ConnectionManager {
     }
 
     try {
-      return await generateToken(key.privateKey as JWK, connection.name, key.privateKey.kid);
+      return await generateToken(key.privateKey, connection.name, key.privateKey.kid);
     } catch (err) {
       this.logger.error({ msg: 'could not generate token', err });
       if (throwOnError === true) {

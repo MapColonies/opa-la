@@ -1,5 +1,5 @@
 import { HttpError } from '@map-colonies/error-express-handler';
-import httpStatus from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import { injectable, inject } from 'tsyringe';
 import type { Domain } from '@map-colonies/auth-core';
 import type { TypedRequestHandlers } from 'auth-openapi';
@@ -17,33 +17,29 @@ const domainSortMap = new Map<string, keyof Domain>(
 export class DomainController {
   public constructor(@inject(DomainManager) private readonly manager: DomainManager) {}
 
-  public getDomains: TypedRequestHandlers['getDomains'] = async (req, res, next) => {
-    try {
-      const paginationParams = {
-        /* istanbul ignore next */
-        page: req.query?.page ?? 1,
-        /* istanbul ignore next */
-        pageSize: req.query?.page_size ?? DEFAULT_PAGE_SIZE,
-      };
-
+  public getDomains: TypedRequestHandlers['getDomains'] = async (req, res) => {
+    const paginationParams = {
       /* istanbul ignore next */
-      const sortParams = sortOptionParser(req.query?.sort, domainSortMap);
+      page: req.query?.page ?? 1,
+      /* istanbul ignore next */
+      pageSize: req.query?.page_size ?? DEFAULT_PAGE_SIZE,
+    };
 
-      const [domains, count] = await this.manager.getDomains(paginationParams, sortParams);
+    /* istanbul ignore next */
+    const sortParams = sortOptionParser(req.query?.sort, domainSortMap);
 
-      return res.status(httpStatus.OK).json({ items: domains, total: count });
-    } catch (error) {
-      return next(error);
-    }
+    const [domains, count] = await this.manager.getDomains(paginationParams, sortParams);
+
+    return res.status(StatusCodes.OK).json({ items: domains, total: count });
   };
 
   public createDomain: TypedRequestHandlers['createDomain'] = async (req, res, next) => {
     try {
       const createdDomain = await this.manager.createDomain(req.body);
-      return res.status(httpStatus.CREATED).json(createdDomain);
+      return res.status(StatusCodes.CREATED).json(createdDomain);
     } catch (error) {
       if (error instanceof DomainAlreadyExistsError) {
-        (error as HttpError).status = httpStatus.CONFLICT;
+        (error as HttpError).status = StatusCodes.CONFLICT;
       }
       return next(error);
     }
@@ -52,13 +48,13 @@ export class DomainController {
   public deleteDomain: TypedRequestHandlers['deleteDomain'] = async (req, res, next) => {
     try {
       await this.manager.deleteDomain(req.params.domainName);
-      return res.status(httpStatus.NO_CONTENT).send();
+      return res.status(StatusCodes.NO_CONTENT).send();
     } catch (error) {
       if (error instanceof DomainNotFoundError) {
-        (error as HttpError).status = httpStatus.NOT_FOUND;
+        (error as HttpError).status = StatusCodes.NOT_FOUND;
       }
       if (error instanceof DomainInUseError) {
-        (error as HttpError).status = httpStatus.CONFLICT;
+        (error as HttpError).status = StatusCodes.CONFLICT;
       }
       return next(error);
     }
