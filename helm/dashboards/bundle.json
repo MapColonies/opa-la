@@ -39,7 +39,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "Tracks whether OPA pods are running the bundle Postgres built for them, per environment.\n\n*Table* — OPA pods running in the namespace that serves the selected environment. **Health**: 🟢 on the latest revision and polling; 🟡 a newer revision was just published and the pod hasn't caught up yet (within the grace window); 🔴 wrong revision past the grace window, or not polling.",
+        "content": "Tracks whether OPA pods are running the bundle Postgres built for them, per environment.\n\n*Table* — OPA pods running in the namespace that serves the selected environment. **Health**: 🟢 on the latest revision and fetching bundles successfully; 🟡 a newer revision was just published and the pod hasn't caught up yet (within the grace window); 🔴 wrong revision past the grace window, or no successful bundle request within the grace window.",
         "mode": "markdown"
       },
       "pluginVersion": "12.3.1",
@@ -842,7 +842,7 @@
           "refId": "C"
         }
       ],
-      "title": "Pod health ($env) — how many pods are up to date and are polling normally",
+      "title": "Pod health ($env) — how many pods are up to date and fetching bundles successfully",
       "type": "piechart"
     }
   ],
