@@ -98,6 +98,18 @@ groups:
             value: 2
           - labels: '{instance="updating"}'
             value: 1
+      - query: bundle/3/E # seconds since the last successful request
+        exp_samples:
+          - labels: '{instance="ok"}'
+            value: 10
+          - labels: '{instance="updating"}'
+            value: 10
+          - labels: '{instance="dead"}'
+            value: 600
+          - labels: '{instance="failing"}'
+            value: 600
+          - labels: '{instance="never"}' # Go's zero time: ~215 years
+            value: 6795365778.8713455
       - query: bundle/9/A # healthy
         exp_samples: [{ value: 1 }]
       - query: bundle/9/B # updating
