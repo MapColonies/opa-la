@@ -48,7 +48,7 @@ describe('jobMetrics.ts', function () {
         for (const result of ['unchanged', 'published', 'failed']) {
           expect(await metric('auth_cron_runs_total', { bundle_env: bundleEnv, result })).toBe(0);
         }
-        for (const stage of ['database', 'build', 'upload']) {
+        for (const stage of ['database', 'build', 'storage']) {
           expect(await metric('auth_cron_run_failures_total', { bundle_env: bundleEnv, stage })).toBe(0);
         }
         expect(await metric('auth_cron_run_duration_seconds_count', { bundle_env: bundleEnv })).toBe(0);
@@ -75,7 +75,7 @@ describe('jobMetrics.ts', function () {
       expect(await runCount()).toBe(1);
     });
 
-    it.each(['database', 'build', 'upload'] as const)(
+    it.each(['database', 'build', 'storage'] as const)(
       'should count a failure at the %s stage, rethrow it and not move the last success',
       async function (stage) {
         const err = new StageError(stage, new Error('boom'));
@@ -98,7 +98,7 @@ describe('jobMetrics.ts', function () {
       await expect(job()).rejects.toThrow('unexpected');
 
       expect(await runs('failed')).toBe(1);
-      for (const stage of ['database', 'build', 'upload']) {
+      for (const stage of ['database', 'build', 'storage']) {
         expect(await failures(stage)).toBe(0);
       }
     });

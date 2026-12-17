@@ -245,12 +245,30 @@ describe('job.ts', function () {
           },
         ],
         [
-          'upload',
+          'storage',
           (): void => {
             bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce(null);
             bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
             vi.spyOn(s3Module, 'getS3Client').mockReturnValue({
               uploadFile: vi.fn().mockRejectedValue(new Error('s3 down')),
+            } as unknown as ReturnType<typeof s3Module.getS3Client>);
+          },
+        ],
+        [
+          'storage',
+          (): void => {
+            bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce({
+              ...wantedVersions,
+              id: 1,
+              hash: 'hash',
+              opaVersion: '0.52.0',
+              createdAt: new Date(),
+              metadata: null,
+              revision: 'revision',
+            });
+            bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
+            vi.spyOn(s3Module, 'getS3Client').mockReturnValue({
+              getObjectHash: vi.fn().mockRejectedValue(new Error('getaddrinfo EAI_AGAIN')),
             } as unknown as ReturnType<typeof s3Module.getS3Client>);
           },
         ],
@@ -261,6 +279,7 @@ describe('job.ts', function () {
 
         expect(err).toBeInstanceOf(StageError);
         expect(err).toHaveProperty('stage', stage);
+        expect(err).toHaveProperty('message', `${stage} stage failed`);
         expect((err as StageError).cause).toBeInstanceOf(Error);
       });
     });

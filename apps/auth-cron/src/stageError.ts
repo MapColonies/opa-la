@@ -1,9 +1,10 @@
-const STAGES = ['database', 'build', 'upload'] as const;
+const STAGES = ['database', 'build', 'storage'] as const;
 
 type Stage = (typeof STAGES)[number];
 
 /**
- * A bundle job failure, tagged with the stage that failed. The original error is kept as the cause.
+ * A bundle job failure, tagged with the stage that failed. The original error is kept as the cause,
+ * so log the cause itself to keep its fields (code, syscall, hostname).
  */
 class StageError extends Error {
   public override readonly name = 'StageError';
@@ -12,7 +13,7 @@ class StageError extends Error {
     public readonly stage: Stage,
     cause: unknown
   ) {
-    super(`${stage} stage failed: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    super(`${stage} stage failed`, { cause });
   }
 }
 

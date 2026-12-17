@@ -27,7 +27,7 @@ export function getJob(bundleDatabase: BundleDatabase, environment: Environments
     let shouldSaveBundleToDb = true;
     if (latestBundle !== null && currentOpaVersion === latestBundle.opaVersion && compareVersionsToBundle(latestBundle, latestVersions)) {
       logger.info({ msg: 'bundle is up to date with the database, checking s3', bundleEnv: environment });
-      if (latestBundle.hash === (await inStage('upload', async () => getS3Client(environment).getObjectHash()))) {
+      if (latestBundle.hash === (await inStage('storage', async () => getS3Client(environment).getObjectHash()))) {
         logger.info({ msg: 's3 bundle is up to date with the database', bundleEnv: environment });
         return 'unchanged';
       }
@@ -42,7 +42,7 @@ export function getJob(bundleDatabase: BundleDatabase, environment: Environments
 
     await inStage('build', async () => createBundle(bundleContent, workdir, 'bundle.tar.gz', undefined, revision));
 
-    const hash = await inStage('upload', async () => getS3Client(environment).uploadFile(path.join(workdir, 'bundle.tar.gz')));
+    const hash = await inStage('storage', async () => getS3Client(environment).uploadFile(path.join(workdir, 'bundle.tar.gz')));
 
     if (shouldSaveBundleToDb) {
       logger.debug({ msg: 'saving bundle metadata to the database', bundleEnv: environment });

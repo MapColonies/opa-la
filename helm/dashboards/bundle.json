@@ -1004,7 +1004,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "Runs in each 5 minute window: unchanged (nothing to change), published (a new bundle was uploaded) or failed.",
+      "description": "Runs in the last 15 minutes: unchanged (nothing to change), published (a new bundle was uploaded) or failed.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1048,7 +1048,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "sum by (result) (increase(auth_cron_runs_total{ {{ include "opa-la.dashboards.cronSelector" . }} }[5m]))",
+          "expr": "sum by (result) (increase(auth_cron_runs_total{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m]))",
           "legendFormat": "{{ `{{result}}` }}",
           "range": true,
           "refId": "A"
@@ -1062,7 +1062,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "Failed runs in each 5 minute window by the stage that failed: database, build (OPA bundle build) or upload (storage).",
+      "description": "Failed runs in the last 15 minutes by the stage that failed: database, build (OPA bundle build) or storage (the S3 hash check or upload).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1106,7 +1106,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "sum by (stage) (increase(auth_cron_run_failures_total{ {{ include "opa-la.dashboards.cronSelector" . }} }[5m]))",
+          "expr": "sum by (stage) (increase(auth_cron_run_failures_total{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m]))",
           "legendFormat": "{{ `{{stage}}` }}",
           "range": true,
           "refId": "A"
@@ -1120,7 +1120,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "Average and 95th percentile of a run, failed runs included.",
+      "description": "Average and 95th percentile of runs in the last 15 minutes, failed runs included.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1164,7 +1164,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(auth_cron_run_duration_seconds_sum{ {{ include "opa-la.dashboards.cronSelector" . }} }[5m])) / sum(rate(auth_cron_run_duration_seconds_count{ {{ include "opa-la.dashboards.cronSelector" . }} }[5m]))",
+          "expr": "sum(rate(auth_cron_run_duration_seconds_sum{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m])) / sum(rate(auth_cron_run_duration_seconds_count{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m]))",
           "legendFormat": "average",
           "range": true,
           "refId": "A"
@@ -1175,7 +1175,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(auth_cron_run_duration_seconds_bucket{ {{ include "opa-la.dashboards.cronSelector" . }} }[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(auth_cron_run_duration_seconds_bucket{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m])))",
           "legendFormat": "p95",
           "range": true,
           "refId": "B"

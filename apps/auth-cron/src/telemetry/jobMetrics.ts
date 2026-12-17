@@ -7,7 +7,7 @@ import { metricsRegistry } from './metrics';
 const MS_PER_SECOND = 1000;
 const RESULTS: readonly (JobResult | 'failed')[] = ['unchanged', 'published', 'failed'];
 // eslint-disable-next-line @typescript-eslint/no-magic-numbers
-const DURATION_BUCKETS = [0.1, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300];
+const DURATION_BUCKETS = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300];
 
 const lastSuccess = new Gauge({
   name: 'auth_cron_last_success_timestamp_seconds',

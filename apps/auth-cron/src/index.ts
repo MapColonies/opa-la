@@ -19,6 +19,7 @@ import { emptyDir } from './util';
 import { logger } from './telemetry/logger';
 import { metricsRegistry } from './telemetry/metrics';
 import { withRunMetrics } from './telemetry/jobMetrics';
+import { StageError } from './stageError';
 
 // eslint-disable-next-line @typescript-eslint/no-magic-numbers
 const SERVER_PORT = env['SERVER_PORT'] ?? 8080;
@@ -30,6 +31,10 @@ async function initDb(dbConfig: commonDbFullV1Type): Promise<[Pool, BundleDataba
 }
 
 const errorHandler: CatchCallbackFn = (err, job) => {
+  if (err instanceof StageError) {
+    logger.error({ msg: 'failed running job', err: err.cause, stage: err.stage, bundleEnv: job.name });
+    return;
+  }
   logger.error({ msg: 'failed running job', err, bundleEnv: job.name });
 };
 

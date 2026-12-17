@@ -95,7 +95,7 @@ input_series:
     values: '0x30'
   - series: 'auth_cron_runs_total{mapcolonies_io_environment="development", bundle_env="prod", result="failed"}'
     values: '0+9x30'
-  - series: 'auth_cron_run_failures_total{mapcolonies_io_environment="development", bundle_env="np", stage="upload"}'
+  - series: 'auth_cron_run_failures_total{mapcolonies_io_environment="development", bundle_env="np", stage="storage"}'
     values: '0+3x30'
   - series: 'auth_cron_run_failures_total{mapcolonies_io_environment="development", bundle_env="np", stage="database"}'
     values: '0x30'
@@ -125,20 +125,20 @@ groups:
     tests:
       - query: bundle/10/A # auth-cron np: 600s ago; not prod's never-succeeded or the other site's
         exp_samples: [{ value: 600 }]
-      - query: bundle/11/A # np runs in the last 5m (10 polls x 3 per minute)
+      - query: bundle/11/A # np runs in the last 15m
         exp_samples:
           - labels: '{result="failed"}'
             value: 0
           - labels: '{result="published"}'
-            value: 5
+            value: 15
           - labels: '{result="unchanged"}'
-            value: 10
+            value: 30
       - query: bundle/12/A # np failures, without the other site's build failures
         exp_samples:
           - labels: '{stage="database"}'
             value: 0
-          - labels: '{stage="upload"}'
-            value: 15
+          - labels: '{stage="storage"}'
+            value: 45
       - query: bundle/13/A # average run: 60s per 30 runs = 2s, not the other site's
         exp_samples: [{ value: 2 }]
       - query: bundle/13/B # p95 of runs that all took at most 1s
