@@ -971,7 +971,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "OPA pods serving the selected environment whose active bundle revision is not the latest revision Postgres built for that environment. Above zero means at least one pod is running the wrong or an outdated bundle.",
+      "description": "OPA pods serving the selected environment whose active bundle revision is not the latest revision Postgres built for that environment, or that hasn't fetched a bundle successfully within the grace window. Above zero means at least one pod is running the wrong or an outdated bundle, or can't fetch one.",
       "fieldConfig": {
         "defaults": {
           "mappings": [],

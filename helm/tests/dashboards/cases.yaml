@@ -7,6 +7,8 @@
 #   updating  - on an old revision, polling
 #   dead      - on the latest revision, stopped polling 10 minutes ago
 #   failing   - on the latest revision, polling every 10s but no fetch succeeded for 10 minutes
+#   never     - on the latest revision, polling, but no fetch ever succeeded (a pod that failed since
+#               startup): OPA exports Go's zero time (year 1754) for the success timestamps
 # Pods that must never show up:
 #   other-site - production site's development OPA (release opa-other)
 #   other-env     - this site's staging OPA
@@ -21,6 +23,8 @@ input_series:
     values: '1x30'
   - series: 'last_success_bundle_activation{instance="failing", app_kubernetes_io_instance="opa-a", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development", active_revision="np-new"}'
     values: '1x30'
+  - series: 'last_success_bundle_activation{instance="never", app_kubernetes_io_instance="opa-a", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development", active_revision="np-new"}'
+    values: '-6795364578871345152x30'
   - series: 'last_success_bundle_activation{instance="other-site", app_kubernetes_io_instance="opa-other", mapcolonies_io_environment="production", mapcolonies_io_opa_environment="development", active_revision="np-old"}'
     values: '1x30'
   - series: 'last_success_bundle_activation{instance="other-env", app_kubernetes_io_instance="opa-a", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="staging", active_revision="stage-old"}'
@@ -36,6 +40,8 @@ input_series:
     values: '600000000000x30'
   - series: 'last_bundle_request{instance="failing", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
     values: '1190000000000x30'
+  - series: 'last_bundle_request{instance="never", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '1190000000000x30'
   - series: 'last_bundle_request{instance="other-site", mapcolonies_io_environment="production", mapcolonies_io_opa_environment="development"}'
     values: '600000000000x30'
   - series: 'last_bundle_request{instance="other-env", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="staging"}'
@@ -48,6 +54,8 @@ input_series:
     values: '600000000000x30'
   - series: 'last_success_bundle_request{instance="failing", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
     values: '600000000000x30'
+  - series: 'last_success_bundle_request{instance="never", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '-6795364578871345152x30'
   - series: 'last_success_bundle_request{instance="other-site", mapcolonies_io_environment="production", mapcolonies_io_opa_environment="development"}'
     values: '600000000000x30'
   - series: 'last_success_bundle_request{instance="other-env", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="staging"}'
@@ -67,9 +75,9 @@ input_series:
     values: '0+60x30'
   - series: 'fluentbit_filter_drop_records_total{app_kubernetes_io_instance="opa-other"}'
     values: '0+600x30'
-  - series: 'fluentbit_output_dropped_records_total{app_kubernetes_io_instance="opa-a", name="http.0"}'
+  - series: 'fluentbit_output_dropped_records_total{app_kubernetes_io_instance="opa-a", name="loki.0"}'
     values: '0+6x30'
-  - series: 'fluentbit_output_dropped_records_total{app_kubernetes_io_instance="opa-other", name="http.0"}'
+  - series: 'fluentbit_output_dropped_records_total{app_kubernetes_io_instance="opa-other", name="loki.0"}'
     values: '0+600x30'
 
 groups:
@@ -86,6 +94,8 @@ groups:
             value: 2
           - labels: '{instance="failing"}' # polls, but no fetch succeeds
             value: 2
+          - labels: '{instance="never"}' # no fetch ever succeeded
+            value: 2
           - labels: '{instance="updating"}'
             value: 1
       - query: bundle/9/A # healthy
@@ -93,13 +103,13 @@ groups:
       - query: bundle/9/B # updating
         exp_samples: [{ value: 1 }]
       - query: bundle/9/C # stale
-        exp_samples: [{ value: 2 }]
+        exp_samples: [{ value: 3 }]
       - query: overview/41/A # Overview stale pods agrees with Bundle stale
-        exp_samples: [{ value: 2 }]
+        exp_samples: [{ value: 3 }]
       - query: overview/11/A
-        exp_samples: [{ value: 4 }]
+        exp_samples: [{ value: 5 }]
       - query: performance/14/A
-        exp_samples: [{ value: 4 }]
+        exp_samples: [{ value: 5 }]
       - query: performance/19/A # ok's 3 restarts, not doubled, without other-site's 5
         exp_samples: [{ value: 3 }]
       - query: performance/23/A # records lost by opa-a's fluent-bit output; the filter's on-purpose drops don't count
@@ -118,6 +128,8 @@ groups:
             value: 2
           - labels: '{instance="failing"}'
             value: 2
+          - labels: '{instance="never"}'
+            value: 2
           - labels: '{instance="updating"}'
             value: 2
       - query: bundle/9/A
@@ -125,6 +137,6 @@ groups:
       - query: bundle/9/B
         exp_samples: [{ value: 0 }]
       - query: bundle/9/C
-        exp_samples: [{ value: 3 }]
+        exp_samples: [{ value: 4 }]
       - query: overview/41/A
-        exp_samples: [{ value: 3 }]
+        exp_samples: [{ value: 4 }]

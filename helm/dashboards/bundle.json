@@ -241,7 +241,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "One row per pod whose active_revision belongs to $env, one column per metric. Health is red if the pod's active_revision doesn't match the current DB revision, or if it hasn't polled in >180s.",
+      "description": "One row per pod whose active_revision belongs to $env, one column per metric. Health is red if the pod's active_revision doesn't match the current DB revision once the grace window has passed, or if it hasn't fetched a bundle successfully within the grace window. A pod that polls but fails shows a green Last poll and a red Last successful request.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -323,6 +323,41 @@
                     {
                       "color": "red",
                       "value": 180
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last successful request (s)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "red",
+                      "value": 300
                     }
                   ]
                 }
@@ -470,6 +505,18 @@
           "instant": true,
           "range": false,
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max by (instance) (time() - (last_success_bundle_request{ {{ include "opa-la.dashboards.opaSelector" . }} } / 1e9))",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "E"
         }
       ],
       "title": "OPA pods matching $env",
@@ -489,6 +536,7 @@
               "Value #B": "Last poll (s)",
               "Value #C": "Last download (s)",
               "Value #D": "Health",
+              "Value #E": "Last successful request (s)",
               "active_revision": "Active Revision",
               "app_kubernetes_io_version": "OPA Version",
               "instance": "Pod",
@@ -580,7 +628,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "Seconds since the most-recently-polling pod whose active_revision belongs to $env last asked for a bundle (last_bundle_request — the only metric confirmed to update on every poll).",
+      "description": "Seconds since the most-recently-polling pod whose active_revision belongs to $env last asked for a bundle (last_bundle_request — updates on every attempt, including failed ones, so this measures polling, not success).",
       "fieldConfig": {
         "defaults": {
           "mappings": [],
