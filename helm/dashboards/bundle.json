@@ -279,6 +279,22 @@
               {
                 "id": "unit",
                 "value": "s"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1000000000,
+                      "to": 1000000000000,
+                      "result": {
+                        "index": 0,
+                        "text": "never"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -291,6 +307,22 @@
               {
                 "id": "unit",
                 "value": "s"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1000000000,
+                      "to": 1000000000000,
+                      "result": {
+                        "index": 0,
+                        "text": "never"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -361,6 +393,22 @@
                     }
                   ]
                 }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1000000000,
+                      "to": 1000000000000,
+                      "result": {
+                        "index": 0,
+                        "text": "never"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           },
