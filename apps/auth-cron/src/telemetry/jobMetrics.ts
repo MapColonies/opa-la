@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention -- Prometheus label names are snake_case */
 import { Counter, Gauge, Histogram, type Registry } from 'prom-client';
 
 const MS_PER_SECOND = 1000;

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention -- Prometheus label names are snake_case */
 import path from 'node:path';
 import type { BundleDatabase } from '@map-colonies/auth-bundler';
 import { computeRevision, createBundle, getVersionCommand } from '@map-colonies/auth-bundler';

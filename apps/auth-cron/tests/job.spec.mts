@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention -- Prometheus label names are snake_case */
 import { tmpdir } from 'node:os';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,6 +19,7 @@ import { getConfig, initConfig } from '@src/config.js';
 vi.mock('@map-colonies/auth-bundler');
 vi.mock('../src/telemetry/logger', async () => {
   return {
+    // eslint-disable-next-line @typescript-eslint/naming-convention
     __esModule: true,
     logger: await jsLogger({ enabled: false }),
   };
@@ -143,6 +143,7 @@ describe('job.ts', function () {
     });
 
     it('should not create a bundle if the bundle in s3 is up to date', async function () {
+      // eslint-disable-next-line @typescript-eslint/naming-convention
       const res = await s3client.send(new PutObjectCommand({ Bucket: cronOptions.s3.bucket, Key: cronOptions.s3.key }));
       bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce({
         id: 1,
@@ -171,6 +172,7 @@ describe('job.ts', function () {
     });
 
     it('should create a bundle if the opa version is different than the one in the db', async function () {
+      // eslint-disable-next-line @typescript-eslint/naming-convention
       const res = await s3client.send(new PutObjectCommand({ Bucket: cronOptions.s3.bucket, Key: cronOptions.s3.key }));
       bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce({
         id: 1,
@@ -251,6 +253,7 @@ describe('job.ts', function () {
       });
 
       it('should count a run that finds nothing to change as a success', async function () {
+        // eslint-disable-next-line @typescript-eslint/naming-convention
         const res = await s3client.send(new PutObjectCommand({ Bucket: cronOptions.s3.bucket, Key: cronOptions.s3.key }));
         bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce({
           ...wantedVersions,
