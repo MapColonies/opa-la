@@ -5,31 +5,16 @@ import type { Environments } from '@map-colonies/auth-core';
 import { getS3Client } from './s3';
 import { compareVersionsToBundle } from './util';
 import { logger } from './telemetry/logger';
-import type { JobMetrics, RunResult, RunStage } from './telemetry/jobMetrics';
+import { inStage } from './stageError';
 
-class StageError extends Error {
-  public constructor(
-    public readonly stage: RunStage,
-    cause: unknown
-  ) {
-    super(cause instanceof Error ? cause.message : String(cause), { cause });
-  }
-}
+export type JobResult = 'unchanged' | 'published';
 
-async function inStage<T>(stage: RunStage, action: () => T | Promise<T>): Promise<T> {
-  try {
-    return await action();
-  } catch (err) {
-    throw new StageError(stage, err);
-  }
-}
-
-const MS_PER_SECOND = 1000;
-
-export function getJob(bundleDatabase: BundleDatabase, environment: Environments, workdir: string, metrics: JobMetrics): () => Promise<void> {
-  const labels = { bundle_env: environment };
-
-  const run = async (): Promise<RunResult> => {
+/**
+ * Builds and uploads the bundle of one environment when its data, the OPA version or the stored
+ * bundle no longer match the last bundle. Throws a {@link StageError} naming the stage that failed.
+ */
+export function getJob(bundleDatabase: BundleDatabase, environment: Environments, workdir: string): () => Promise<JobResult> {
+  return async () => {
     logger.debug({ msg: 'fetching bundle information from the database', bundleEnv: environment });
     const latestBundle = await inStage('database', async () => bundleDatabase.getLatestBundleByEnv(environment));
     const latestVersions = await inStage('database', async () => bundleDatabase.getLatestVersions(environment));
@@ -66,23 +51,5 @@ export function getJob(bundleDatabase: BundleDatabase, environment: Environments
 
     logger.info({ msg: 'created new bundle successfully', bundleEnv: environment });
     return 'published';
-  };
-
-  return async () => {
-    const endTimer = metrics.duration.startTimer(labels);
-    try {
-      const result = await run();
-      metrics.runs.inc({ ...labels, result });
-      metrics.lastSuccess.set(labels, Date.now() / MS_PER_SECOND);
-    } catch (err) {
-      metrics.runs.inc({ ...labels, result: 'failed' });
-      if (err instanceof StageError) {
-        metrics.failures.inc({ ...labels, stage: err.stage });
-        throw err.cause;
-      }
-      throw err;
-    } finally {
-      endTimer();
-    }
   };
 }

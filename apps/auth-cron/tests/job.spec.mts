@@ -10,9 +10,8 @@ import { vi, describe, beforeEach, afterEach, afterAll, it, expect, beforeAll } 
 import { jsLogger } from '@map-colonies/js-logger';
 import type { infraOpalaCronV1Type } from '@map-colonies/schemas';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { Registry } from 'prom-client';
 import { getJob } from '@src/job.js';
-import { createJobMetrics } from '@src/telemetry/jobMetrics.js';
+import { StageError } from '@src/stageError.js';
 import * as s3Module from '@src/s3.js';
 import { getConfig, initConfig } from '@src/config.js';
 
@@ -38,8 +37,6 @@ describe('job.ts', function () {
     let s3client: S3Client;
     let cronOptions: Exclude<infraOpalaCronV1Type['cron']['np'], undefined>;
     let getVersionCommandSpy: Mock<() => Promise<string>>;
-    let registry: Registry;
-    let jobMetrics: ReturnType<typeof createJobMetrics>;
 
     beforeAll(async function () {
       await initConfig(true);
@@ -58,8 +55,6 @@ describe('job.ts', function () {
     });
 
     beforeEach(function () {
-      registry = new Registry();
-      jobMetrics = createJobMetrics(registry, [Environment.NP, Environment.PROD]);
       getVersionCommandSpy.mockResolvedValue('0.52.0');
     });
 
@@ -80,7 +75,7 @@ describe('job.ts', function () {
         keyVersion: 1,
       });
 
-      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'), jobMetrics)();
+      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'))();
 
       await expect(promise).resolves.not.toThrow();
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -107,7 +102,7 @@ describe('job.ts', function () {
         keyVersion: 1,
       });
 
-      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'), jobMetrics)();
+      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'))();
 
       await expect(promise).resolves.not.toThrow();
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -134,7 +129,7 @@ describe('job.ts', function () {
         keyVersion: 1,
       });
 
-      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'), jobMetrics)();
+      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'))();
 
       await expect(promise).resolves.not.toThrow();
       expect(createBundle).toHaveBeenCalled();
@@ -164,7 +159,7 @@ describe('job.ts', function () {
         keyVersion: 1,
       });
 
-      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'), jobMetrics)();
+      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'))();
 
       await expect(promise).resolves.not.toThrow();
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -193,14 +188,14 @@ describe('job.ts', function () {
         keyVersion: 1,
       });
 
-      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'), jobMetrics)();
+      const promise = getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'))();
 
       await expect(promise).resolves.not.toThrow();
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(bundleDbMock.saveBundle).toHaveBeenCalledTimes(1);
     });
 
-    describe('metrics', function () {
+    describe('result and failing stage', function () {
       const wantedVersions = {
         assets: [{ name: 'avi', version: 1 }],
         environment: Environment.NP,
@@ -208,51 +203,16 @@ describe('job.ts', function () {
         keyVersion: 1,
       };
 
-      async function metric(name: string, labels: Record<string, string>): Promise<number | undefined> {
-        const values = (await registry.getMetricsAsJSON()).flatMap((m) =>
-          m.values.map((v) => ({ name: (v as { metricName?: string }).metricName ?? m.name, ...v }))
-        );
-        return values.find((v) => v.name === name && Object.entries(labels).every(([k, val]) => v.labels[k] === val))?.value;
-      }
+      const run = async (): Promise<string> => getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'))();
 
-      const run = async (): Promise<void> => getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'), jobMetrics)();
-
-      it('should expose every series at zero for each configured environment before the first run', async function () {
-        for (const env of ['np', 'prod']) {
-          for (const result of ['unchanged', 'published', 'failed']) {
-            expect(await metric('auth_cron_runs_total', { bundle_env: env, result })).toBe(0);
-          }
-          for (const stage of ['database', 'build', 'upload']) {
-            expect(await metric('auth_cron_run_failures_total', { bundle_env: env, stage })).toBe(0);
-          }
-          expect(await metric('auth_cron_run_duration_seconds_count', { bundle_env: env })).toBe(0);
-        }
-      });
-
-      it('should start the last success at process start so a job that never succeeds still ages', async function () {
-        const lastSuccess = await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'np' });
-        const now = Date.now() / 1000;
-        expect(lastSuccess).toBeLessThanOrEqual(now);
-        expect(lastSuccess).toBeGreaterThan(now - 3600);
-        expect(await metric('auth_cron_runs_total', { bundle_env: 'np', result: 'failed' })).toBe(0);
-      });
-
-      it('should count a published run as a success', async function () {
+      it('should return published when it uploads a new bundle', async function () {
         bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce(null);
         bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
-        const before = (await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'np' })) as number;
-        await new Promise((resolve) => setTimeout(resolve, 20));
 
-        await run();
-
-        expect(await metric('auth_cron_runs_total', { bundle_env: 'np', result: 'published' })).toBe(1);
-        expect(await metric('auth_cron_runs_total', { bundle_env: 'np', result: 'unchanged' })).toBe(0);
-        expect(await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'np' })).toBeGreaterThan(before);
-        expect(await metric('auth_cron_run_duration_seconds_count', { bundle_env: 'np' })).toBe(1);
-        expect(await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'prod' })).toBe(before);
+        await expect(run()).resolves.toBe('published');
       });
 
-      it('should count a run that finds nothing to change as a success', async function () {
+      it('should return unchanged when the stored bundle is up to date', async function () {
         // eslint-disable-next-line @typescript-eslint/naming-convention
         const res = await s3client.send(new PutObjectCommand({ Bucket: cronOptions.s3.bucket, Key: cronOptions.s3.key }));
         bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce({
@@ -265,14 +225,8 @@ describe('job.ts', function () {
           revision: 'revision',
         });
         bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
-        const before = (await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'np' })) as number;
-        await new Promise((resolve) => setTimeout(resolve, 20));
 
-        await run();
-
-        expect(await metric('auth_cron_runs_total', { bundle_env: 'np', result: 'unchanged' })).toBe(1);
-        expect(await metric('auth_cron_runs_total', { bundle_env: 'np', result: 'published' })).toBe(0);
-        expect(await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'np' })).toBeGreaterThan(before);
+        await expect(run()).resolves.toBe('unchanged');
       });
 
       it.each([
@@ -300,17 +254,14 @@ describe('job.ts', function () {
             } as unknown as ReturnType<typeof s3Module.getS3Client>);
           },
         ],
-      ])('should count a failure at the %s stage and not move the last success', async function (stage, arrange) {
+      ])('should throw a StageError naming the %s stage, keeping the original error', async function (stage, arrange) {
         arrange();
-        const before = await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'np' });
 
-        await expect(run()).rejects.toThrow();
+        const err: unknown = await run().catch((e: unknown) => e);
 
-        expect(await metric('auth_cron_run_failures_total', { bundle_env: 'np', stage })).toBe(1);
-        expect(await metric('auth_cron_runs_total', { bundle_env: 'np', result: 'failed' })).toBe(1);
-        expect(await metric('auth_cron_runs_total', { bundle_env: 'np', result: 'published' })).toBe(0);
-        expect(await metric('auth_cron_last_success_timestamp_seconds', { bundle_env: 'np' })).toBe(before);
-        expect(await metric('auth_cron_run_duration_seconds_count', { bundle_env: 'np' })).toBe(1);
+        expect(err).toBeInstanceOf(StageError);
+        expect(err).toHaveProperty('stage', stage);
+        expect((err as StageError).cause).toBeInstanceOf(Error);
       });
     });
   });
