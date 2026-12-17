@@ -14,7 +14,7 @@ void getApp()
     const port: number = config.get('server.port');
     const logger = container.resolve<Logger>(SERVICES.LOGGER);
     const healthCheck = container.resolve<HealthCheck>(SERVICES.HEALTHCHECK);
-    const server = createTerminus(createServer(app), { healthChecks: { '/liveness': healthCheck, onSignal: container.resolve('onSignal') } });
+    const server = createTerminus(createServer(app), { healthChecks: { '/liveness': healthCheck }, onSignal: container.resolve('onSignal') });
 
     server.listen(port, () => {
       logger.info(`app started on port ${port}`);
