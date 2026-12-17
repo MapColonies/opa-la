@@ -18,6 +18,7 @@ import { getConfig } from './config';
 import { emptyDir } from './util';
 import { logger } from './telemetry/logger';
 import { metricsRegistry } from './telemetry/metrics';
+import { createJobMetrics } from './telemetry/jobMetrics';
 
 // eslint-disable-next-line @typescript-eslint/no-magic-numbers
 const SERVER_PORT = env['SERVER_PORT'] ?? 8080;
@@ -38,11 +39,13 @@ const main = async (): Promise<void> => {
   const dbConfig = config.get('db');
   const [pool, bundleDatabase] = await initDb(dbConfig);
 
+  const jobMetrics = createJobMetrics(metricsRegistry, Object.keys(cronConfig));
+
   Object.entries(cronConfig).map(([env, value]) => {
     logger.info({ msg: 'initializing new update bundle job', bundleEnv: env });
 
     const workdir = mkdtempSync(path.join(tmpdir(), `authbundler-${env}-`));
-    const job = getJob(bundleDatabase, env as Environments, workdir);
+    const job = getJob(bundleDatabase, env as Environments, workdir, jobMetrics);
 
     return Cron(value.pattern, { unref: false, protect: true, catch: errorHandler, name: env }, async () => {
       logger.info({ msg: 'running new update job', bundleEnv: env });
