@@ -1,0 +1,22 @@
+name: helm_tests
+
+on:
+  pull_request:
+    paths:
+      - 'helm/**'
+      - '.github/workflows/helm_tests.yaml'
+  workflow_dispatch:
+
+jobs:
+  dashboard-queries:
+    name: Run chart dashboard query tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
+
+      - name: Install PyYAML
+        run: python3 -m pip install --user PyYAML
+
+      - name: Run promtool cases against the rendered dashboards
+        run: python3 helm/tests/dashboards/run.py

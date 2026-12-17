@@ -1122,7 +1122,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "Trust signal for the row above: if fluentbit drops records, decision-quality numbers silently undercount.",
+      "description": "Trust signal for the row above: records fluent-bit's output lost, which decision-quality numbers silently undercount. Allowed decisions the filter removes on purpose are not counted.",
       "fieldConfig": {
         "defaults": {
           "mappings": [],
@@ -1175,7 +1175,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(fluentbit_filter_drop_records_total[5m]) {{ include "opa-la.dashboards.fluentbitFilter" . }})",
+          "expr": "sum(rate(fluentbit_output_dropped_records_total[5m]) {{ include "opa-la.dashboards.fluentbitFilter" . }})",
           "legendFormat": "dropped/s",
           "range": true,
           "refId": "A"

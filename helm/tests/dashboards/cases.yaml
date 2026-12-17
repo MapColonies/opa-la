@@ -6,6 +6,9 @@
 #   ok        - on the latest revision, polling
 #   updating  - on an old revision, polling
 #   dead      - on the latest revision, stopped polling 10 minutes ago
+#   failing   - on the latest revision, polling every 10s but no fetch succeeded for 10 minutes
+#   never     - on the latest revision, polling, but no fetch ever succeeded (a pod that failed since
+#               startup): OPA exports Go's zero time (year 1754) for the success timestamps
 # Pods that must never show up:
 #   other-site - production site's development OPA (release opa-other)
 #   other-env     - this site's staging OPA
@@ -18,21 +21,44 @@ input_series:
     values: '1x30'
   - series: 'last_success_bundle_activation{instance="dead", app_kubernetes_io_instance="opa-a", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development", active_revision="np-new"}'
     values: '1x30'
+  - series: 'last_success_bundle_activation{instance="failing", app_kubernetes_io_instance="opa-a", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development", active_revision="np-new"}'
+    values: '1x30'
+  - series: 'last_success_bundle_activation{instance="never", app_kubernetes_io_instance="opa-a", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development", active_revision="np-new"}'
+    values: '-6795364578871345152x30'
   - series: 'last_success_bundle_activation{instance="other-site", app_kubernetes_io_instance="opa-other", mapcolonies_io_environment="production", mapcolonies_io_opa_environment="development", active_revision="np-old"}'
     values: '1x30'
   - series: 'last_success_bundle_activation{instance="other-env", app_kubernetes_io_instance="opa-a", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="staging", active_revision="stage-old"}'
     values: '1x30'
 
-  # last poll, in unix nanoseconds; tests evaluate at 20m (1200s)
+  # last poll (failed attempts included) and last successful poll, in unix nanoseconds;
+  # tests evaluate at 20m (1200s)
   - series: 'last_bundle_request{instance="ok", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
     values: '1190000000000x30'
   - series: 'last_bundle_request{instance="updating", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
     values: '1190000000000x30'
   - series: 'last_bundle_request{instance="dead", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
     values: '600000000000x30'
+  - series: 'last_bundle_request{instance="failing", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '1190000000000x30'
+  - series: 'last_bundle_request{instance="never", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '1190000000000x30'
   - series: 'last_bundle_request{instance="other-site", mapcolonies_io_environment="production", mapcolonies_io_opa_environment="development"}'
     values: '600000000000x30'
   - series: 'last_bundle_request{instance="other-env", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="staging"}'
+    values: '600000000000x30'
+  - series: 'last_success_bundle_request{instance="ok", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '1190000000000x30'
+  - series: 'last_success_bundle_request{instance="updating", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '1190000000000x30'
+  - series: 'last_success_bundle_request{instance="dead", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '600000000000x30'
+  - series: 'last_success_bundle_request{instance="failing", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '600000000000x30'
+  - series: 'last_success_bundle_request{instance="never", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="development"}'
+    values: '-6795364578871345152x30'
+  - series: 'last_success_bundle_request{instance="other-site", mapcolonies_io_environment="production", mapcolonies_io_opa_environment="development"}'
+    values: '600000000000x30'
+  - series: 'last_success_bundle_request{instance="other-env", mapcolonies_io_environment="development", mapcolonies_io_opa_environment="staging"}'
     values: '600000000000x30'
 
   # kube-state-metrics scraped by two jobs, as in dev: restarts must not be counted twice
@@ -43,10 +69,15 @@ input_series:
   - series: 'kube_pod_container_status_restarts_total{pod="other-site", container="opa", job="kube-state-metrics"}'
     values: '0x17 5x12'
 
-  # fluent-bit pods carry only their release
+  # fluent-bit pods carry only their release. The filter drops allowed decisions on purpose
+  # (60/min here) and must not show; the output counts records lost (6/min = 0.1/s).
   - series: 'fluentbit_filter_drop_records_total{app_kubernetes_io_instance="opa-a"}'
     values: '0+60x30'
   - series: 'fluentbit_filter_drop_records_total{app_kubernetes_io_instance="opa-other"}'
+    values: '0+600x30'
+  - series: 'fluentbit_output_dropped_records_total{app_kubernetes_io_instance="opa-a", name="loki.0"}'
+    values: '0+6x30'
+  - series: 'fluentbit_output_dropped_records_total{app_kubernetes_io_instance="opa-other", name="loki.0"}'
     values: '0+600x30'
 
 groups:
@@ -61,24 +92,40 @@ groups:
         exp_samples:
           - labels: '{instance="dead"}'
             value: 2
+          - labels: '{instance="failing"}' # polls, but no fetch succeeds
+            value: 2
+          - labels: '{instance="never"}' # no fetch ever succeeded
+            value: 2
           - labels: '{instance="updating"}'
             value: 1
+      - query: bundle/3/E # seconds since the last successful request
+        exp_samples:
+          - labels: '{instance="ok"}'
+            value: 10
+          - labels: '{instance="updating"}'
+            value: 10
+          - labels: '{instance="dead"}'
+            value: 600
+          - labels: '{instance="failing"}'
+            value: 600
+          - labels: '{instance="never"}' # Go's zero time: ~215 years
+            value: 6795365778.8713455
       - query: bundle/9/A # healthy
         exp_samples: [{ value: 1 }]
       - query: bundle/9/B # updating
         exp_samples: [{ value: 1 }]
       - query: bundle/9/C # stale
-        exp_samples: [{ value: 1 }]
+        exp_samples: [{ value: 3 }]
       - query: overview/41/A # Overview stale pods agrees with Bundle stale
-        exp_samples: [{ value: 1 }]
+        exp_samples: [{ value: 3 }]
       - query: overview/11/A
-        exp_samples: [{ value: 3 }]
+        exp_samples: [{ value: 5 }]
       - query: performance/14/A
-        exp_samples: [{ value: 3 }]
+        exp_samples: [{ value: 5 }]
       - query: performance/19/A # ok's 3 restarts, not doubled, without other-site's 5
         exp_samples: [{ value: 3 }]
-      - query: performance/23/A # opa-a's fluent-bit only
-        exp_samples: [{ value: 1 }]
+      - query: performance/23/A # records lost by opa-a's fluent-bit output; the filter's on-purpose drops don't count
+        exp_samples: [{ value: 0.1 }]
 
   - name: after the grace window
     vars:
@@ -91,6 +138,10 @@ groups:
         exp_samples:
           - labels: '{instance="dead"}'
             value: 2
+          - labels: '{instance="failing"}'
+            value: 2
+          - labels: '{instance="never"}'
+            value: 2
           - labels: '{instance="updating"}'
             value: 2
       - query: bundle/9/A
@@ -98,6 +149,6 @@ groups:
       - query: bundle/9/B
         exp_samples: [{ value: 0 }]
       - query: bundle/9/C
-        exp_samples: [{ value: 2 }]
+        exp_samples: [{ value: 4 }]
       - query: overview/41/A
-        exp_samples: [{ value: 2 }]
+        exp_samples: [{ value: 4 }]

@@ -126,13 +126,14 @@ PromQL label matchers selecting this site's OPA pods serving the selected enviro
 {{- end -}}
 
 {{/*
-Bundle status of each selected OPA pod, by instance: 2 = stale (stopped polling, or still on an
-old revision after the grace window), 1 = updating (old revision within the grace window).
+Bundle status of each selected OPA pod, by instance: 2 = stale (no successful bundle request
+within the grace window, or still on an old revision after it; last_bundle_request isn't used
+because it also moves on failed attempts), 1 = updating (old revision within the grace window).
 Up-to-date pods have no value.
 */}}
 {{- define "opa-la.dashboards.podBundleStatusPromql" -}}
 {{- $m := include "opa-la.dashboards.opaMatchers" . -}}
-{{- printf "((max by (instance) ((time() - last_bundle_request{%s} / 1e9) > ($grace_window_minutes * 60)) * 0 + 2) or (max by (instance) (last_success_bundle_activation{%s} unless on(active_revision) label_replace(vector(1), \"active_revision\", \"$latest_revision\", \"\", \"\")) * 0 + (1 + $grace_expired)))" $m $m -}}
+{{- printf "((max by (instance) ((time() - last_success_bundle_request{%s} / 1e9) > ($grace_window_minutes * 60)) * 0 + 2) or (max by (instance) (last_success_bundle_activation{%s} unless on(active_revision) label_replace(vector(1), \"active_revision\", \"$latest_revision\", \"\", \"\")) * 0 + (1 + $grace_expired)))" $m $m -}}
 {{- end -}}
 
 {{/*
