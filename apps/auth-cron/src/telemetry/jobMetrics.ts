@@ -1,8 +1,10 @@
-/* eslint-disable @typescript-eslint/naming-convention, @typescript-eslint/no-magic-numbers -- Prometheus label names are snake_case, and the bucket bounds are data */
+/* eslint-disable @typescript-eslint/naming-convention -- Prometheus label names are snake_case */
 import { Counter, Gauge, Histogram, type Registry } from 'prom-client';
 
+const MS_PER_SECOND = 1000;
 const RESULTS = ['unchanged', 'published', 'failed'] as const;
 const STAGES = ['database', 'build', 'upload'] as const;
+// eslint-disable-next-line @typescript-eslint/no-magic-numbers
 const DURATION_BUCKETS = [0.1, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300];
 
 type RunResult = (typeof RESULTS)[number];
@@ -47,7 +49,7 @@ function createJobMetrics(registry: Registry, environments: readonly string[]): 
     registers: [registry],
   });
 
-  const processStart = Date.now() / 1000 - process.uptime();
+  const processStart = Date.now() / MS_PER_SECOND - process.uptime();
   for (const bundleEnv of environments) {
     lastSuccess.set({ bundle_env: bundleEnv }, processStart);
     RESULTS.forEach((result) => runs.inc({ bundle_env: bundleEnv, result }, 0));
