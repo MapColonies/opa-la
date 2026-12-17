@@ -18,6 +18,8 @@ import { getConfig } from './config';
 import { emptyDir } from './util';
 import { logger } from './telemetry/logger';
 import { metricsRegistry } from './telemetry/metrics';
+import { withRunMetrics } from './telemetry/jobMetrics';
+import { StageError } from './stageError';
 
 // eslint-disable-next-line @typescript-eslint/no-magic-numbers
 const SERVER_PORT = env['SERVER_PORT'] ?? 8080;
@@ -29,6 +31,10 @@ async function initDb(dbConfig: commonDbFullV1Type): Promise<[Pool, BundleDataba
 }
 
 const errorHandler: CatchCallbackFn = (err, job) => {
+  if (err instanceof StageError) {
+    logger.error({ msg: 'failed running job', err: err.cause, stage: err.stage, bundleEnv: job.name });
+    return;
+  }
   logger.error({ msg: 'failed running job', err, bundleEnv: job.name });
 };
 
@@ -42,7 +48,8 @@ const main = async (): Promise<void> => {
     logger.info({ msg: 'initializing new update bundle job', bundleEnv: env });
 
     const workdir = mkdtempSync(path.join(tmpdir(), `authbundler-${env}-`));
-    const job = getJob(bundleDatabase, env as Environments, workdir);
+    const bundleEnv = env as Environments;
+    const job = withRunMetrics(getJob(bundleDatabase, bundleEnv, workdir), bundleEnv);
 
     return Cron(value.pattern, { unref: false, protect: true, catch: errorHandler, name: env }, async () => {
       logger.info({ msg: 'running new update job', bundleEnv: env });
