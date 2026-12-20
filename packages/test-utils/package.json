@@ -45,6 +45,11 @@
     "vitest": "catalog:",
     "prom-client": "catalog:"
   },
+  "peerDependenciesMeta": {
+    "prom-client": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@map-colonies/eslint-config": "catalog:",
     "@map-colonies/tsconfig": "catalog:",
