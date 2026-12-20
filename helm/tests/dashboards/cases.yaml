@@ -80,14 +80,69 @@ input_series:
   - series: 'fluentbit_output_dropped_records_total{app_kubernetes_io_instance="opa-other", name="loki.0"}'
     values: '0+600x30'
 
+  # auth-cron of this site (np and prod), and of another site's np
+  - series: 'auth_cron_last_success_timestamp_seconds{mapcolonies_io_environment="development", bundle_env="np"}'
+    values: '600x30'
+  - series: 'auth_cron_last_success_timestamp_seconds{mapcolonies_io_environment="development", bundle_env="prod"}'
+    values: '0x30'
+  - series: 'auth_cron_last_success_timestamp_seconds{mapcolonies_io_environment="production", bundle_env="np"}'
+    values: '1100x30'
+  - series: 'auth_cron_runs_total{mapcolonies_io_environment="development", bundle_env="np", result="unchanged"}'
+    values: '0+2x30'
+  - series: 'auth_cron_runs_total{mapcolonies_io_environment="development", bundle_env="np", result="published"}'
+    values: '0+1x30'
+  - series: 'auth_cron_runs_total{mapcolonies_io_environment="development", bundle_env="np", result="failed"}'
+    values: '0x30'
+  - series: 'auth_cron_runs_total{mapcolonies_io_environment="development", bundle_env="prod", result="failed"}'
+    values: '0+9x30'
+  - series: 'auth_cron_run_failures_total{mapcolonies_io_environment="development", bundle_env="np", stage="storage"}'
+    values: '0+3x30'
+  - series: 'auth_cron_run_failures_total{mapcolonies_io_environment="development", bundle_env="np", stage="database"}'
+    values: '0x30'
+  - series: 'auth_cron_run_failures_total{mapcolonies_io_environment="production", bundle_env="np", stage="build"}'
+    values: '0+7x30'
+  - series: 'auth_cron_run_duration_seconds_sum{mapcolonies_io_environment="development", bundle_env="np"}'
+    values: '0+60x30'
+  - series: 'auth_cron_run_duration_seconds_count{mapcolonies_io_environment="development", bundle_env="np"}'
+    values: '0+30x30'
+  - series: 'auth_cron_run_duration_seconds_sum{mapcolonies_io_environment="production", bundle_env="np"}'
+    values: '0+999x30'
+  - series: 'auth_cron_run_duration_seconds_count{mapcolonies_io_environment="production", bundle_env="np"}'
+    values: '0+1x30'
+  - series: 'auth_cron_run_duration_seconds_bucket{mapcolonies_io_environment="development", bundle_env="np", le="1"}'
+    values: '0+30x30'
+  - series: 'auth_cron_run_duration_seconds_bucket{mapcolonies_io_environment="development", bundle_env="np", le="+Inf"}'
+    values: '0+30x30'
+
 groups:
   - name: within the grace window
     vars:
+      env: np
       env:text: development
       grace_window_minutes: '5'
       latest_revision: np-new
       grace_expired: '0'
     tests:
+      - query: bundle/10/A # auth-cron np: 600s ago; not prod's never-succeeded or the other site's
+        exp_samples: [{ value: 600 }]
+      - query: bundle/11/A # np runs in the last 15m
+        exp_samples:
+          - labels: '{result="failed"}'
+            value: 0
+          - labels: '{result="published"}'
+            value: 15
+          - labels: '{result="unchanged"}'
+            value: 30
+      - query: bundle/12/A # np failures, without the other site's build failures
+        exp_samples:
+          - labels: '{stage="database"}'
+            value: 0
+          - labels: '{stage="storage"}'
+            value: 45
+      - query: bundle/13/A # average run: 60s per 30 runs = 2s, not the other site's
+        exp_samples: [{ value: 2 }]
+      - query: bundle/13/B # p95 of runs that all took at most 1s
+        exp_samples: [{ value: 0.95 }]
       - query: bundle/3/D # per-pod status: 2 = stale, 1 = updating
         exp_samples:
           - labels: '{instance="dead"}'
@@ -129,6 +184,7 @@ groups:
 
   - name: after the grace window
     vars:
+      env: np
       env:text: development
       grace_window_minutes: '5'
       latest_revision: np-new

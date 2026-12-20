@@ -11,6 +11,8 @@ import { jsLogger } from '@map-colonies/js-logger';
 import type { infraOpalaCronV1Type } from '@map-colonies/schemas';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getJob } from '@src/job.js';
+import { StageError } from '@src/stageError.js';
+import * as s3Module from '@src/s3.js';
 import { getConfig, initConfig } from '@src/config.js';
 
 vi.mock('@map-colonies/auth-bundler');
@@ -191,6 +193,95 @@ describe('job.ts', function () {
       await expect(promise).resolves.not.toThrow();
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(bundleDbMock.saveBundle).toHaveBeenCalledTimes(1);
+    });
+
+    describe('result and failing stage', function () {
+      const wantedVersions = {
+        assets: [{ name: 'avi', version: 1 }],
+        environment: Environment.NP,
+        connections: [{ name: 'avi', version: 1 }],
+        keyVersion: 1,
+      };
+
+      const run = async (): Promise<string> => getJob(bundleDbMock, Environment.NP, path.join(tmpdir(), 'authcrontests'))();
+
+      it('should return published when it uploads a new bundle', async function () {
+        bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce(null);
+        bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
+
+        await expect(run()).resolves.toBe('published');
+      });
+
+      it('should return unchanged when the stored bundle is up to date', async function () {
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        const res = await s3client.send(new PutObjectCommand({ Bucket: cronOptions.s3.bucket, Key: cronOptions.s3.key }));
+        bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce({
+          ...wantedVersions,
+          id: 1,
+          hash: res.ETag as string,
+          opaVersion: '0.52.0',
+          createdAt: new Date(),
+          metadata: null,
+          revision: 'revision',
+        });
+        bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
+
+        await expect(run()).resolves.toBe('unchanged');
+      });
+
+      it.each([
+        [
+          'database',
+          (): void => {
+            bundleDbMock.getLatestBundleByEnv.mockRejectedValueOnce(new Error('db down'));
+          },
+        ],
+        [
+          'build',
+          (): void => {
+            bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce(null);
+            bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
+            createBundleMock.mockRejectedValueOnce(new Error('opa build failed'));
+          },
+        ],
+        [
+          'storage',
+          (): void => {
+            bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce(null);
+            bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
+            vi.spyOn(s3Module, 'getS3Client').mockReturnValue({
+              uploadFile: vi.fn().mockRejectedValue(new Error('s3 down')),
+            } as unknown as ReturnType<typeof s3Module.getS3Client>);
+          },
+        ],
+        [
+          'storage',
+          (): void => {
+            bundleDbMock.getLatestBundleByEnv.mockResolvedValueOnce({
+              ...wantedVersions,
+              id: 1,
+              hash: 'hash',
+              opaVersion: '0.52.0',
+              createdAt: new Date(),
+              metadata: null,
+              revision: 'revision',
+            });
+            bundleDbMock.getLatestVersions.mockResolvedValue(wantedVersions);
+            vi.spyOn(s3Module, 'getS3Client').mockReturnValue({
+              getObjectHash: vi.fn().mockRejectedValue(new Error('getaddrinfo EAI_AGAIN')),
+            } as unknown as ReturnType<typeof s3Module.getS3Client>);
+          },
+        ],
+      ])('should throw a StageError naming the %s stage, keeping the original error', async function (stage, arrange) {
+        arrange();
+
+        const err: unknown = await run().catch((e: unknown) => e);
+
+        expect(err).toBeInstanceOf(StageError);
+        expect(err).toHaveProperty('stage', stage);
+        expect(err).toHaveProperty('message', `${stage} stage failed`);
+        expect((err as StageError).cause).toBeInstanceOf(Error);
+      });
     });
   });
 });
