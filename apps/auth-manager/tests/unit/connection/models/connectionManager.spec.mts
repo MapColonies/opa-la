@@ -2,16 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Registry } from 'prom-client';
 import { jsLogger } from '@map-colonies/js-logger';
 import { getFakeConnection } from 'test-utils';
-import type { Drizzle } from '@map-colonies/auth-core';
+import type { Drizzle, Environments } from '@map-colonies/auth-core';
 import { ConnectionManager } from '@src/connection/models/connectionManager.js';
 import type { ConnectionRepository } from '@src/connection/DAL/connectionRepository.js';
 import type { DomainRepository } from '@src/domain/DAL/domainRepository.js';
 import type { KeyRepository } from '@src/key/DAL/keyRepository.js';
-import { TokenMetrics } from '@src/connection/models/tokenMetrics.js';
+import { TokenMetrics, type TokenFailureReason } from '@src/connection/models/tokenMetrics.js';
 
 const logger = await jsLogger({ enabled: false });
 
-async function tokenFailures(registry: Registry, bundleEnv: string, reason: string): Promise<number | undefined> {
+async function tokenFailures(registry: Registry, bundleEnv: Environments, reason: TokenFailureReason): Promise<number | undefined> {
   const metric = (await registry.getMetricsAsJSON()).find((m) => m.name === 'auth_manager_token_creation_failures_total');
   return metric?.values.find((v) => v.labels.bundle_env === bundleEnv && v.labels.reason === reason)?.value;
 }
@@ -98,6 +98,26 @@ describe('ConnectionManager', () => {
 
         expect(await tokenFailures(registry, 'stage', 'no_private_key')).toBe(1);
         expect(await tokenFailures(registry, 'stage', 'generation_error')).toBe(0);
+      });
+
+      it('should count a missing private key for the environment when token errors are ignored and the request succeeds', async () => {
+        const connection = getFakeConnection(false, { environment: 'np', token: '' });
+        connectionRepository.getMaxVersionWithLock.mockResolvedValue(null);
+        mockReturning.mockResolvedValue([connection]);
+        keyRepository.getLatestKeys.mockResolvedValue([]);
+
+        await expect(manager.upsertConnection({ ...connection, version: 1 }, true)).resolves.toHaveProperty('token', '');
+
+        expect(await tokenFailures(registry, 'np', 'no_private_key')).toBe(1);
+      });
+
+      it('should count a token generation error for the environment when the request fails', async () => {
+        const connection = getFakeConnection(false, { environment: 'np', token: '' });
+        keyRepository.getLatestKeys.mockResolvedValue([{ environment: 'np', privateKey: { kty: 'invalid' } }]);
+
+        await expect(manager.upsertConnection({ ...connection, version: 1 })).rejects.toThrow();
+
+        expect(await tokenFailures(registry, 'np', 'generation_error')).toBe(1);
       });
 
       it('should count a token generation error for the environment when token errors are ignored and the request succeeds', async () => {
