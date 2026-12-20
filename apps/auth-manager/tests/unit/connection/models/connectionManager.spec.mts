@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Registry } from 'prom-client';
 import { jsLogger } from '@map-colonies/js-logger';
-import { getFakeConnection } from 'test-utils';
+import { getFakeConnection, metricValue } from 'test-utils';
 import type { Drizzle, Environments } from '@map-colonies/auth-core';
 import { ConnectionManager } from '@src/connection/models/connectionManager.js';
 import type { ConnectionRepository } from '@src/connection/DAL/connectionRepository.js';
@@ -12,8 +12,7 @@ import { TokenMetrics, type TokenFailureReason } from '@src/connection/models/to
 const logger = await jsLogger({ enabled: false });
 
 async function tokenFailures(registry: Registry, bundleEnv: Environments, reason: TokenFailureReason): Promise<number | undefined> {
-  const metric = (await registry.getMetricsAsJSON()).find((m) => m.name === 'auth_manager_token_creation_failures_total');
-  return metric?.values.find((v) => v.labels.bundle_env === bundleEnv && v.labels.reason === reason)?.value;
+  return metricValue(registry, 'auth_manager_token_creation_failures_total', { bundle_env: bundleEnv, reason });
 }
 
 describe('ConnectionManager', () => {

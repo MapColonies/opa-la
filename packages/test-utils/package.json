@@ -42,7 +42,8 @@
     "pg": "catalog:"
   },
   "peerDependencies": {
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "prom-client": "catalog:"
   },
   "devDependencies": {
     "@map-colonies/eslint-config": "catalog:",
@@ -51,6 +52,7 @@
     "@types/pg": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",
-    "@types/lodash": "catalog:"
+    "@types/lodash": "catalog:",
+    "prom-client": "catalog:"
   }
 }
