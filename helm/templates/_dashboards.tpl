@@ -126,9 +126,9 @@ PromQL label matchers selecting this site's OPA pods serving the selected enviro
 {{- end -}}
 
 {{/*
-PromQL label matchers selecting this site's auth-cron series of the selected bundle environment.
+PromQL label matchers selecting this site's auth-cron and auth-manager series of the selected bundle environment.
 */}}
-{{- define "opa-la.dashboards.cronMatchers" -}}
+{{- define "opa-la.dashboards.bundleEnvMatchers" -}}
 {{- printf "mapcolonies_io_environment=%q, bundle_env=\"$env\"" (include "opa-la.environment" .) -}}
 {{- end -}}
 
@@ -158,8 +158,8 @@ JSON-escaped versions of the PromQL helpers, for use inside dashboard query stri
 {{- include "opa-la.dashboards.opaMatchers" . | toJson | trimPrefix "\"" | trimSuffix "\"" -}}
 {{- end -}}
 
-{{- define "opa-la.dashboards.cronSelector" -}}
-{{- include "opa-la.dashboards.cronMatchers" . | toJson | trimPrefix "\"" | trimSuffix "\"" -}}
+{{- define "opa-la.dashboards.bundleEnvSelector" -}}
+{{- include "opa-la.dashboards.bundleEnvMatchers" . | toJson | trimPrefix "\"" | trimSuffix "\"" -}}
 {{- end -}}
 
 {{- define "opa-la.dashboards.podBundleStatus" -}}

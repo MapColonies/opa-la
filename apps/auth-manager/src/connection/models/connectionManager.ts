@@ -15,6 +15,7 @@ import { KeyNotFoundError } from '@key/models/errors';
 import { asteriskStringComparatorLast } from '@src/utils/utils';
 import { ConnectionRepository } from '../DAL/connectionRepository';
 import { ConnectionVersionMismatchError, ConnectionNotFoundError } from './errors';
+import { TokenMetrics } from './tokenMetrics';
 
 type ConnectionSearchParams = NonNullable<paths['/connection']['get']['parameters']['query']>;
 
@@ -48,7 +49,8 @@ export class ConnectionManager {
     @inject(ConnectionRepository) private readonly connectionRepository: ConnectionRepository,
     @inject(DomainRepository) private readonly domainRepository: DomainRepository,
     @inject(KeyRepository) private readonly keyRepository: KeyRepository,
-    @inject(SERVICES.DRIZZLE) private readonly drizzle: Drizzle
+    @inject(SERVICES.DRIZZLE) private readonly drizzle: Drizzle,
+    @inject(TokenMetrics) private readonly tokenMetrics: TokenMetrics
   ) {}
 
   /**
@@ -184,6 +186,7 @@ export class ConnectionManager {
         msg: 'no private key found for connection, could not create token',
         connection: { name: connection.name, environment: connection.environment },
       });
+      this.tokenMetrics.recordFailure(connection.environment, 'no_private_key');
       if (throwOnError === true) {
         throw new KeyNotFoundError('no private key found for connection, could not create token');
       }
@@ -194,6 +197,7 @@ export class ConnectionManager {
       return await generateToken(key.privateKey, connection.name, key.privateKey.kid);
     } catch (err) {
       this.logger.error({ msg: 'could not generate token', err });
+      this.tokenMetrics.recordFailure(connection.environment, 'generation_error');
       if (throwOnError === true) {
         throw err;
       }

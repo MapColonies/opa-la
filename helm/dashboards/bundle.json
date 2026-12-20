@@ -990,7 +990,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "time() - max(auth_cron_last_success_timestamp_seconds{ {{ include "opa-la.dashboards.cronSelector" . }} })",
+          "expr": "time() - max(auth_cron_last_success_timestamp_seconds{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} })",
           "legendFormat": "since last success",
           "range": true,
           "refId": "A"
@@ -1048,7 +1048,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "sum by (result) (increase(auth_cron_runs_total{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m]))",
+          "expr": "sum by (result) (increase(auth_cron_runs_total{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} }[15m]))",
           "legendFormat": "{{ `{{result}}` }}",
           "range": true,
           "refId": "A"
@@ -1106,7 +1106,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "sum by (stage) (increase(auth_cron_run_failures_total{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m]))",
+          "expr": "sum by (stage) (increase(auth_cron_run_failures_total{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} }[15m]))",
           "legendFormat": "{{ `{{stage}}` }}",
           "range": true,
           "refId": "A"
@@ -1164,7 +1164,7 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(auth_cron_run_duration_seconds_sum{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m])) / sum(rate(auth_cron_run_duration_seconds_count{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m]))",
+          "expr": "sum(rate(auth_cron_run_duration_seconds_sum{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} }[15m])) / sum(rate(auth_cron_run_duration_seconds_count{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} }[15m]))",
           "legendFormat": "average",
           "range": true,
           "refId": "A"
@@ -1175,13 +1175,71 @@
             "uid": "${prom}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(auth_cron_run_duration_seconds_bucket{ {{ include "opa-la.dashboards.cronSelector" . }} }[15m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(auth_cron_run_duration_seconds_bucket{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} }[15m])))",
           "legendFormat": "p95",
           "range": true,
           "refId": "B"
         }
       ],
       "title": "auth-cron run duration ($env)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "description": "auth-manager token creation failures in the last 15 minutes: no private key for the environment, or an error while generating the token. A connection saved while token errors are ignored keeps an empty token.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 35
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (reason) (increase(auth_manager_token_creation_failures_total{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} }[15m]))",
+          "legendFormat": "{{ `{{reason}}` }}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "auth-manager token creation failures ($env)",
       "type": "timeseries"
     }
   ],

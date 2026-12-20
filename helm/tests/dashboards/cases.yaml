@@ -114,6 +114,16 @@ input_series:
   - series: 'auth_cron_run_duration_seconds_bucket{mapcolonies_io_environment="development", bundle_env="np", le="+Inf"}'
     values: '0+30x30'
 
+  # auth-manager token failures of this site (np), and of another site's np
+  - series: 'auth_manager_token_creation_failures_total{mapcolonies_io_environment="development", bundle_env="np", reason="no_private_key"}'
+    values: '0+1x30'
+  - series: 'auth_manager_token_creation_failures_total{mapcolonies_io_environment="development", bundle_env="np", reason="generation_error"}'
+    values: '0x30'
+  - series: 'auth_manager_token_creation_failures_total{mapcolonies_io_environment="development", bundle_env="prod", reason="generation_error"}'
+    values: '0+5x30'
+  - series: 'auth_manager_token_creation_failures_total{mapcolonies_io_environment="production", bundle_env="np", reason="generation_error"}'
+    values: '0+7x30'
+
 groups:
   - name: within the grace window
     vars:
@@ -143,6 +153,12 @@ groups:
         exp_samples: [{ value: 2 }]
       - query: bundle/13/B # p95 of runs that all took at most 1s
         exp_samples: [{ value: 0.95 }]
+      - query: bundle/14/A # np token failures in the last 15m, not prod's or the other site's
+        exp_samples:
+          - labels: '{reason="generation_error"}'
+            value: 0
+          - labels: '{reason="no_private_key"}'
+            value: 15
       - query: bundle/3/D # per-pod status: 2 = stale, 1 = updating
         exp_samples:
           - labels: '{instance="dead"}'
