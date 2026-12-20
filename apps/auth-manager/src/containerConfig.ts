@@ -16,7 +16,6 @@ import { keyRouterFactory, KEY_ROUTER_SYMBOL } from './key/routes/keyRouter';
 import { assetRouterFactory, ASSET_ROUTER_SYMBOL } from './asset/routes/assetRouter';
 import { connectionRouterFactory, CONNECTION_ROUTER_SYMBOL } from './connection/routes/connectionRouter';
 import { bundleRouterFactory, BUNDLE_ROUTER_SYMBOL } from './bundle/routes/bundleRouter';
-import { TokenMetrics } from './connection/models/tokenMetrics';
 import { getConfig } from './common/config';
 import { getTracing } from './common/tracing';
 
@@ -50,7 +49,6 @@ export const registerExternalValues = async (options?: RegisterOptions): Promise
     { token: SERVICES.LOGGER, provider: { useValue: logger } },
     { token: SERVICES.TRACER, provider: { useValue: tracer } },
     { token: SERVICES.METRICS, provider: { useValue: metricsRegistry } },
-    { token: TokenMetrics, provider: { useValue: new TokenMetrics(metricsRegistry) } },
     { token: Pool, provider: { useValue: pool } },
     {
       token: SERVICES.DRIZZLE,
