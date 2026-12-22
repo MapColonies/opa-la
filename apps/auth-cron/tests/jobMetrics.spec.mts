@@ -1,5 +1,6 @@
 import { Environment } from '@map-colonies/auth-core';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
+import { metricValue } from 'test-utils';
 import { withRunMetrics } from '@src/telemetry/jobMetrics.js';
 import { metricsRegistry } from '@src/telemetry/metrics.js';
 import { StageError } from '@src/stageError.js';
@@ -12,12 +13,7 @@ vi.mock('@src/telemetry/metrics.js', async () => {
 
 const MS_PER_SECOND = 1000;
 
-async function metric(name: string, labels: Record<string, string>): Promise<number | undefined> {
-  const values = (await metricsRegistry.getMetricsAsJSON()).flatMap((m) =>
-    m.values.map((v) => ({ name: (v as { metricName?: string }).metricName ?? m.name, ...v }))
-  );
-  return values.find((v) => v.name === name && Object.entries(labels).every(([key, value]) => v.labels[key] === value))?.value;
-}
+const metric = async (name: string, labels: Record<string, string>): Promise<number | undefined> => metricValue(metricsRegistry, name, labels);
 
 const lastSuccess = async (bundleEnv: string): Promise<number | undefined> =>
   metric('auth_cron_last_success_timestamp_seconds', { bundle_env: bundleEnv });
