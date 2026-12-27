@@ -10,12 +10,10 @@ import unittest
 
 import yaml
 
-HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from chart import promtool_test, render, template  # noqa: E402
 
 ALERTS_LABEL = 'mapcolonies.io/grafana-alerts'
-DURATION_UNITS = {'s': 1, 'm': 60, 'h': 3600}
 
 
 def alerts_on(rule=None, **values):

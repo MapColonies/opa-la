@@ -9,18 +9,19 @@ keeps a rule that just leaves the file.
 {{- end -}}
 {{- $rules := list -}}
 {{- $deletions := list -}}
-{{- range $alert := list (dict "name" "OpaUnavailable" "key" "opaUnavailable" "template" "opa-la.alerts.opaUnavailable") -}}
-{{- $settings := get $.Values.alerts.rules $alert.key -}}
+{{- range $name := list "OpaUnavailable" -}}
+{{- $key := untitle $name -}}
+{{- $settings := get $.Values.alerts.rules $key -}}
 {{- range $envKey := list "np" "stage" "prod" -}}
-{{- $uid := printf "infra-%s-%s" $alert.name $envKey -}}
+{{- $uid := printf "infra-%s-%s" $name $envKey -}}
 {{- $override := get ($settings.environments | default dict) $envKey | default dict -}}
 {{- $effective := deepCopy (omit $settings "environments") -}}
-{{- range $key, $value := $override -}}
-{{- $_ := set $effective $key $value -}}
+{{- range $setting, $value := $override -}}
+{{- $_ := set $effective $setting $value -}}
 {{- end -}}
 {{- if and $effective.enabled (hasKey $enabledEnvs $envKey) -}}
 {{- $args := dict "root" $ "env" (get $enabledEnvs $envKey) "uid" $uid "settings" $effective -}}
-{{- $rules = append $rules (include $alert.template $args | fromYaml) -}}
+{{- $rules = append $rules (include (printf "opa-la.alerts.%s" $key) $args | fromYaml) -}}
 {{- else -}}
 {{- $deletions = append $deletions (dict "orgId" 1 "uid" $uid) -}}
 {{- end -}}
