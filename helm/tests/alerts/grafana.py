@@ -23,10 +23,9 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from chart import SITE, render  # noqa: E402
+from chart import PROMETHEUS_IMAGE, SITE, render  # noqa: E402
 
 GRAFANA_IMAGE = 'grafana/grafana:13.2.5'  # the deployed version
-PROMETHEUS_IMAGE = 'prom/prometheus:v3.1.0'
 TARGET_IMAGE = 'python:3.12-alpine'
 # The guard of the deployed grafana chart
 GUARD_URL = ('https://raw.githubusercontent.com/MapColonies/helm-charts-new/'
@@ -89,8 +88,10 @@ class Grafana:
         return sorted(rule['uid'] for rule in self.request('/api/v1/provisioning/alert-rules'))
 
     def states(self):
+        """Each rule's state, health and the states of its alert instances."""
         groups = self.request('/api/prometheus/grafana/api/v1/rules')['data']['groups']
-        return {rule['name']: (rule['state'], rule['health']) for group in groups for rule in group['rules']}
+        return {rule['name']: (rule['state'], rule['health'], sorted(a['state'] for a in rule.get('alerts', [])))
+                for group in groups for rule in group['rules']}
 
 
 def wait_for(description, check):
@@ -160,10 +161,10 @@ def run(work, name, containers):
     wait_for(f'Grafana to load {uids}', loaded)
 
     expected = {
-        'OpaUnavailable (development)': ('inactive', 'ok'),
-        'OpaUnavailable (production)': ('firing', 'ok'),
-        # Grafana's rules API shows the Error state as an unhealthy rule
-        'OpaUnavailable (staging)': ('inactive', 'error'),
+        'OpaUnavailable (development)': ('inactive', 'ok', ['Normal']),
+        'OpaUnavailable (production)': ('firing', 'ok', ['Alerting']),
+        # the Error state: an unhealthy rule with an alert, not one that reads as fine
+        'OpaUnavailable (staging)': ('inactive', 'error', ['Error']),
     }
 
     def evaluated():

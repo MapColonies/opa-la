@@ -90,7 +90,8 @@ missed some scrapes still counts.
 First steps:
 1. Find the pods: kubectl get pods -A -l mapcolonies.io/environment=%[1]s,mapcolonies.io/opa-environment=%[2]s
 2. If there are none, check the OPA release and its deployment's events.
-3. If they aren't ready, check kubectl describe pod and kubectl logs. Readiness needs the bundle, so check the object storage and its secret.` $site .env.name -}}
+3. If they aren't ready, check kubectl describe pod and kubectl logs. Readiness needs the bundle, so check the object storage and its secret.
+4. If they are ready, check that Prometheus can scrape them and kube-state-metrics: a pod missing from either doesn't count.` $site .env.name -}}
 {{- include "opa-la.alerts.rule" (merge (dict
   "title" "OpaUnavailable"
   "expr" $expr

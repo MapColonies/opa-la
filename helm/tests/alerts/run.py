@@ -5,19 +5,15 @@ Usage: python3 helm/tests/alerts/run.py
 Needs helm and PyYAML, plus promtool or docker (falls back to the prom/prometheus image).
 """
 import pathlib
-import shutil
-import subprocess
 import sys
-import tempfile
 import unittest
 
 import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from chart import render, template  # noqa: E402
+from chart import promtool_test, render, template  # noqa: E402
 
-PROMETHEUS_IMAGE = 'prom/prometheus:v3.1.0'
 ALERTS_LABEL = 'mapcolonies.io/grafana-alerts'
 DURATION_UNITS = {'s': 1, 'm': 60, 'h': 3600}
 
@@ -94,6 +90,7 @@ class Rendering(unittest.TestCase):
             self.assertIn('development', text)  # the site
             self.assertIn('production', text)  # the environment
         self.assertIn('kubectl', annotations['description'])
+        self.assertIn('scrape', annotations['description'])  # ready pods can be missed without it
 
     def test_each_rule_links_to_an_existing_panel(self):
         secret = next(doc for doc in render(alerts_on())
@@ -142,6 +139,13 @@ class Settings(unittest.TestCase):
     def test_rules_of_disabled_environments_are_deleted(self):
         file = rule_file(alerts_on(dashboards={'environments': {'stage': {'enabled': False}}}))
         self.assertEqual(['infra-OpaUnavailable-stage'], deleted(file))
+
+    def test_no_enabled_environment_fails_naming_both_ways_out(self):
+        disabled = {'enabled': False}
+        result = template(alerts_on(dashboards={
+            'enabled': False, 'environments': {'np': disabled, 'stage': disabled, 'prod': disabled}}))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('alerts.enabled=false', result.stderr)
 
     def test_invalid_settings_fail_the_render_naming_the_setting(self):
         cases = {
@@ -206,21 +210,8 @@ class Queries(unittest.TestCase):
                 'exp_samples': [{'value': 1}] if fires else [],
             }],
         } for name, (series, minute, fires) in QUERY_CASES.items()]
-        promtool_test(self, tests)
-
-
-def promtool_test(case, tests):
-    with tempfile.TemporaryDirectory() as tmp:
-        pathlib.Path(tmp).chmod(0o755)  # promtool in the container runs as nobody
-        test_file = pathlib.Path(tmp) / 'alerts_test.yaml'
-        test_file.write_text(yaml.safe_dump({'rule_files': [], 'tests': tests}, sort_keys=False))
-        if shutil.which('promtool'):
-            cmd = ['promtool', 'test', 'rules', str(test_file)]
-        else:
-            cmd = ['docker', 'run', '--rm', '--entrypoint', 'promtool', '-v', f'{tmp}:/tests:ro',
-                   PROMETHEUS_IMAGE, 'test', 'rules', f'/tests/{test_file.name}']
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        case.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        result = promtool_test({'rule_files': [], 'tests': tests}, capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
 
 if __name__ == '__main__':

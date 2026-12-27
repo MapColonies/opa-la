@@ -7,18 +7,14 @@ Needs helm and PyYAML, plus promtool or docker (falls back to the prom/prometheu
 import json
 import pathlib
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from chart import render  # noqa: E402
+from chart import promtool_test, render  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
-PROMETHEUS_IMAGE = 'prom/prometheus:v3.1.0'
 EVAL_TIME = '20m'
 
 
@@ -54,15 +50,6 @@ def substitute(expr, variables):
     return re.sub(r'\$\{([a-z_]+(?::[a-z]+)?)\}|\$([a-z_]+)', var, expr)
 
 
-def promtool_test(test_file):
-    if shutil.which('promtool'):
-        cmd = ['promtool', 'test', 'rules', str(test_file)]
-    else:
-        cmd = ['docker', 'run', '--rm', '--entrypoint', 'promtool', '-v', f'{test_file.parent}:/tests:ro',
-               PROMETHEUS_IMAGE, 'test', 'rules', f'/tests/{test_file.name}']
-    return subprocess.run(cmd).returncode
-
-
 def main():
     cases = yaml.safe_load((HERE / 'cases.yaml').read_text())
     dashboards = render_dashboards()
@@ -79,11 +66,7 @@ def main():
             'input_series': cases['input_series'],
             'promql_expr_test': exprs,
         })
-    with tempfile.TemporaryDirectory() as tmp:
-        pathlib.Path(tmp).chmod(0o755)  # promtool in the container runs as nobody
-        test_file = pathlib.Path(tmp) / 'dashboards_test.yaml'
-        test_file.write_text(yaml.safe_dump({'rule_files': [], 'tests': tests}, sort_keys=False))
-        return promtool_test(test_file)
+    return promtool_test({'rule_files': [], 'tests': tests}).returncode
 
 
 if __name__ == '__main__':

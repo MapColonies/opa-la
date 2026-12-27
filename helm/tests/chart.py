@@ -8,6 +8,21 @@ import yaml
 
 CHART = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'development'
+PROMETHEUS_IMAGE = 'prom/prometheus:v3.1.0'
+
+
+def promtool_test(test_yaml, **run_args):
+    """Run `promtool test rules` on a test file's content and return the finished process."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pathlib.Path(tmp).chmod(0o755)  # promtool in the container runs as nobody
+        test_file = pathlib.Path(tmp) / 'test.yaml'
+        test_file.write_text(yaml.safe_dump(test_yaml, sort_keys=False))
+        if shutil.which('promtool'):
+            cmd = ['promtool', 'test', 'rules', str(test_file)]
+        else:
+            cmd = ['docker', 'run', '--rm', '--entrypoint', 'promtool', '-v', f'{tmp}:/tests:ro',
+                   PROMETHEUS_IMAGE, 'test', 'rules', f'/tests/{test_file.name}']
+        return subprocess.run(cmd, **run_args)
 
 
 def template(values=None):
