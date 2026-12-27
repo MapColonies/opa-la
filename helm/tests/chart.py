@@ -26,11 +26,7 @@ def promtool_test(test_yaml, **run_args):
 
 
 def template(values=None):
-    """Run `helm template` as a site's release and return the finished process.
-
-    The rendered dashboards and alerts need none of the subcharts, which are packaged .tgz files
-    (some from a private registry) that a fresh checkout doesn't have, so render a copy without them.
-    """
+    """`helm template` without the subcharts, which a fresh checkout doesn't have."""
     with tempfile.TemporaryDirectory() as tmp:
         chart = pathlib.Path(tmp) / 'chart'
         shutil.copytree(CHART, chart, ignore=shutil.ignore_patterns('charts', '*.tgz', 'Chart.lock', 'tests'))

@@ -1,4 +1,3 @@
-{{- /* Nothing at all while off, not even deletions: another release of the site may own the rules */}}
 {{- if .Values.alerts.enabled }}
 apiVersion: v1
 kind: ConfigMap

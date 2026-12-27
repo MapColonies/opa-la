@@ -4,9 +4,7 @@
 Usage: python3 helm/tests/alerts/grafana.py
 Needs helm, docker and PyYAML, and network access to fetch the guard from helm-charts-new.
 
-Grafana queries a real Prometheus, which scrapes a fake target holding a ready OPA pod for np and
-none for prod. stage gets a datasource that can't be reached. This checks what promtool can't:
-Grafana's own threshold, no-data and error handling.
+np has a ready OPA pod, prod has none and stage has an unreachable datasource.
 """
 import base64
 import json
@@ -25,9 +23,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from chart import PROMETHEUS_IMAGE, SITE, render  # noqa: E402
 
-GRAFANA_IMAGE = 'grafana/grafana:13.2.5'  # the deployed version
+GRAFANA_IMAGE = 'grafana/grafana:13.2.5'
 TARGET_IMAGE = 'python:3.12-alpine'
-# The guard of the deployed grafana chart
 GUARD_URL = ('https://raw.githubusercontent.com/MapColonies/helm-charts-new/'
              '2ea94655edeeb9e44ad0fd8e3aabc2e953963a7e/charts/grafana/files/alerting-provisioning-guard.py')
 RULE_FILE = 'namespace_test.configmap_opala-alerts-configmap.alerts.yaml'
@@ -50,7 +47,7 @@ def rendered_rule_file(rule):
 
 def write(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.parent.chmod(0o755)  # the containers run as other users
+    path.parent.chmod(0o755)
     path.write_text(content)
     path.chmod(0o644)
 
@@ -122,7 +119,6 @@ def run(work, name, containers):
     write(work / 'prometheus' / 'prometheus.yml', yaml.safe_dump({
         'global': {'scrape_interval': '1s'},
         'scrape_configs': [{'job_name': 'fake', 'honor_labels': True,
-                            # http.server doesn't say the file is Prometheus text
                             'fallback_scrape_protocol': 'PrometheusText0.0.4',
                             'static_configs': [{'targets': [f'{name}-target:8000']}]}],
     }))
@@ -163,7 +159,6 @@ def run(work, name, containers):
     expected = {
         'OpaUnavailable (development)': ('inactive', 'ok', ['Normal']),
         'OpaUnavailable (production)': ('firing', 'ok', ['Alerting']),
-        # the Error state: an unhealthy rule with an alert, not one that reads as fine
         'OpaUnavailable (staging)': ('inactive', 'error', ['Error']),
     }
 
@@ -173,7 +168,6 @@ def run(work, name, containers):
 
     wait_for(f'rule states {expected}', evaluated)
 
-    # Turning the alert off deletes its rules, and deleting them again is harmless
     write(folder / RULE_FILE, rendered_rule_file({'enabled': False}))
     guard(work, folder)
     for _ in range(2):

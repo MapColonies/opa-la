@@ -87,10 +87,10 @@ class Rendering(unittest.TestCase):
     def test_messages_name_the_site_and_environment_with_first_steps(self):
         annotations = rules(rule_file(alerts_on()))['infra-OpaUnavailable-prod']['annotations']
         for text in (annotations['summary'], annotations['description']):
-            self.assertIn('development', text)  # the site
-            self.assertIn('production', text)  # the environment
+            self.assertIn('development', text)
+            self.assertIn('production', text)
         self.assertIn('kubectl', annotations['description'])
-        self.assertIn('scrape', annotations['description'])  # ready pods can be missed without it
+        self.assertIn('scrape', annotations['description'])
 
     def test_each_rule_links_to_an_existing_panel(self):
         secret = next(doc for doc in render(alerts_on())
@@ -160,7 +160,7 @@ class Settings(unittest.TestCase):
             with self.subTest(setting=setting):
                 result = template(values)
                 self.assertNotEqual(0, result.returncode)
-                # Helm writes schema paths as alerts.enabled or /alerts/enabled, depending on its version
+                # the path separator depends on the Helm version
                 self.assertIn(setting, result.stderr.replace('/', '.'))
 
 
@@ -176,8 +176,7 @@ def opa_pod(name, ready, site='development', environment='production', scraped='
     return series
 
 
-# Each case holds the pods in Prometheus, the minute to evaluate at and whether the prod rule's
-# condition holds there.
+# name: (series, evaluation minute, whether the prod rule fires)
 QUERY_CASES = {
     'one ready pod': (opa_pod('a', '1x30'), 20, False),
     'one of two pods down': (opa_pod('a', '1x30') + opa_pod('b', '0x30'), 20, False),
@@ -203,7 +202,6 @@ class Queries(unittest.TestCase):
             'name': name,
             'interval': '1m',
             'input_series': series,
-            # the query with the rule's threshold: one sample when the condition holds, else none
             'promql_expr_test': [{
                 'expr': f'count(({expr}) < 1)',
                 'eval_time': f'{minute}m',

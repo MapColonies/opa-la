@@ -1,11 +1,6 @@
 {{/*
-Helpers for the Grafana alert rules.
-*/}}
-
-{{/*
-The rule file Grafana provisions: a rule for each alert and enabled environment, and a deletion for
-every other rule the chart knows, because Grafana keeps a rule that just leaves the file.
-Environments and their datasources are the dashboard ones.
+The alert rule file. Every known rule is either rendered or listed for deletion, because Grafana
+keeps a rule that just leaves the file.
 */}}
 {{- define "opa-la.alerts.file" -}}
 {{- $enabledEnvs := dict -}}
@@ -19,10 +14,11 @@ Environments and their datasources are the dashboard ones.
 {{- range $envKey := list "np" "stage" "prod" -}}
 {{- $uid := printf "infra-%s-%s" $alert.name $envKey -}}
 {{- $override := get ($settings.environments | default dict) $envKey | default dict -}}
-{{- $effective := merge (deepCopy $override) (omit $settings "environments") -}}
-{{- /* merge ignores false overrides, so enabled is picked separately */ -}}
-{{- $enabled := ternary $override.enabled $settings.enabled (hasKey $override "enabled") -}}
-{{- if and $enabled (hasKey $enabledEnvs $envKey) -}}
+{{- $effective := deepCopy (omit $settings "environments") -}}
+{{- range $key, $value := $override -}}
+{{- $_ := set $effective $key $value -}}
+{{- end -}}
+{{- if and $effective.enabled (hasKey $enabledEnvs $envKey) -}}
 {{- $args := dict "root" $ "env" (get $enabledEnvs $envKey) "uid" $uid "settings" $effective -}}
 {{- $rules = append $rules (include $alert.template $args | fromYaml) -}}
 {{- else -}}
@@ -40,12 +36,6 @@ Environments and their datasources are the dashboard ones.
 {{- toYaml $file -}}
 {{- end -}}
 
-{{/*
-A rule of one environment, firing when its query's value passes the threshold.
-Usage: include "opa-la.alerts.rule" (dict "root" . "env" $env "uid" "..." "settings" $settings
-  "title" "..." "expr" "..." "operator" "lt" "threshold" 1 "noDataState" "OK"
-  "summary" "..." "description" "..." "panel" (dict "dashboard" "uid" "id" 1))
-*/}}
 {{- define "opa-la.alerts.rule" -}}
 {{- $annotations := dict "summary" .summary "description" .description -}}
 {{- if .root.Values.dashboards.enabled -}}
@@ -78,9 +68,8 @@ Usage: include "opa-la.alerts.rule" (dict "root" . "env" $env "uid" "..." "setti
 {{- end -}}
 
 {{/*
-No ready OPA. kube-state-metrics knows which pods are ready but not their site and environment,
-which come from OPA's own metrics. Those are taken over the last hour, so that a ready pod that
-missed some scrapes still counts.
+Readiness comes from kube-state-metrics, site and environment from OPA's metrics, looked up over
+1h so that missed scrapes don't count a ready pod out.
 */}}
 {{- define "opa-la.alerts.opaUnavailable" -}}
 {{- $site := include "opa-la.environment" .root -}}
