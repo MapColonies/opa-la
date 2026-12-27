@@ -53,6 +53,31 @@ dashboards:
       lokiDatasourceUid: loki
       openshiftUrl: https://replace-me.com
 
+# Grafana alert rules for this site, in folder infra/opa-la. Each rule exists once per environment
+# enabled under dashboards.environments and queries that environment's prometheusDatasourceUid
+# (this also holds with dashboards.enabled=false, but the rules then link to no panel).
+# Turn alerts on in one release per site only, so that separate OPA releases don't define the
+# same rules.
+alerts:
+  # While false, the chart renders nothing for alerts, so rules already in Grafana stay there. To
+  # remove them: first set every rule below to enabled: false (and drop any per-environment
+  # enabled: true), deploy, which deletes them, and only then set this to false.
+  enabled: false
+  rules:
+    # No OPA of the environment is ready, or it has no OPA pods at all.
+    opaUnavailable:
+      enabled: true
+      # How long no OPA must be ready before the alert fires, such as 5m or 1h30m
+      for: 5m
+      # critical, warning or info
+      severity: critical
+      # Override enabled, for or severity of single environments (np, stage, prod), for example:
+      #   np:
+      #     severity: warning
+      #   stage:
+      #     enabled: false
+      environments: {}
+
 grafana-datasources:
   enabled: true
   team: infra

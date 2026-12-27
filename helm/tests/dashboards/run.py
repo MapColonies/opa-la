@@ -14,29 +14,17 @@ import tempfile
 
 import yaml
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from chart import render  # noqa: E402
+
 HERE = pathlib.Path(__file__).resolve().parent
-CHART = HERE.parent.parent
 PROMETHEUS_IMAGE = 'prom/prometheus:v3.1.0'
 EVAL_TIME = '20m'
 
 
 def render_dashboards():
-    # The dashboards need none of the subcharts, which are packaged .tgz files (some from a
-    # private registry) that a fresh checkout doesn't have, so render a copy without them.
-    with tempfile.TemporaryDirectory() as tmp:
-        chart = pathlib.Path(tmp) / 'chart'
-        shutil.copytree(CHART, chart, ignore=shutil.ignore_patterns('charts', '*.tgz', 'Chart.lock', 'tests'))
-        chart_yaml = chart / 'Chart.yaml'
-        meta = yaml.safe_load(chart_yaml.read_text())
-        meta.pop('dependencies', None)
-        chart_yaml.write_text(yaml.safe_dump(meta))
-        out = subprocess.run(
-            ['helm', 'template', 'opala', str(chart),
-             '--set', 'global.mclabels.environment=development',
-             '--set', 'opa.opaEnvironment=development',
-             '--show-only', 'templates/dashboards-secret.yaml'],
-            check=True, capture_output=True, text=True).stdout
-    secret = yaml.safe_load(out)
+    secret = next(doc for doc in render()
+                  if doc['kind'] == 'Secret' and doc['metadata']['name'].endswith('-dashboards-secret'))
     return {name.removesuffix('.json'): json.loads(body) for name, body in secret['stringData'].items()}
 
 
