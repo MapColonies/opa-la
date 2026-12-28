@@ -1,7 +1,7 @@
 {
   "extends": "@map-colonies/tsconfig/tsconfig-app",
   "compilerOptions": {
-    "types": ["lodash"],
+    "types": ["node", "lodash"],
     "paths": {
       "@src/*": ["./src/*"],
       "@tests/*": ["./tests/*"]

@@ -79,6 +79,7 @@
     "@vitest/ui": "catalog:",
     "@types/body-parser": "catalog:",
     "@types/lodash": "catalog:",
+    "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "cross-env": "catalog:",
     "drizzle-kit": "catalog:",

@@ -3,16 +3,16 @@ packages:
   - apps/*
 
 catalog:
-  typescript: ^5.9.3
+  typescript: ~6.0.3
   eslint: ^10.15.0
   '@map-colonies/eslint-config': '^10.0.0'
-  '@map-colonies/tsconfig': ^2.0.0
+  '@map-colonies/tsconfig': ^3.0.0
   '@map-colonies/js-logger': '5.0.0'
   '@map-colonies/openapi-generators': '0.2.0'
   '@map-colonies/openapi-express-types': '1.0.0'
   '@map-colonies/openapi-supertest': '1.0.0'
   '@map-colonies/schemas': '1.21.0'
-  '@map-colonies/config': '4.0.1'
+  '@map-colonies/config': '4.0.2'
   '@map-colonies/read-pkg': '2.0.0'
   '@map-colonies/prometheus': '2.0.0'
   '@map-colonies/tracing': '^1.0.0'
@@ -61,3 +61,8 @@ catalog:
 
 overrides:
   '@types/node@*': 'catalog:'
+
+peerDependencyRules:
+  allowedVersions:
+    'openapi-typescript>typescript': '6'
+    'react-i18next>typescript': '6'
