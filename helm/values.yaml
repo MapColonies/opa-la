@@ -192,7 +192,7 @@ auth-ui:
     criticality: internal
   image:
     repository: infra/auth-ui
-    tag: v3.0.1 # x-release-please-version
+    tag: v3.1.0 # x-release-please-version
   extraVolumes:
     - name: config
       configMap:
@@ -246,7 +246,7 @@ kiosk-ui:
     criticality: internal
   image:
     repository: infra/kiosk-ui
-    tag: v3.0.1 # x-release-please-version
+    tag: v3.1.0 # x-release-please-version
   extraVolumes:
     - name: config
       configMap:
