@@ -39,7 +39,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "Tracks whether OPA pods are running the bundle Postgres built for them, per environment.\n\n*Table* — OPA pods running in the namespace that serves the selected environment. **Health**: 🟢 on the latest revision and fetching bundles successfully; 🟡 a newer revision was just published and the pod hasn't caught up yet (within the grace window); 🔴 wrong revision past the grace window, or no successful bundle request within the grace window.",
+        "content": "Tracks whether OPA pods are running the bundle Postgres built for them, per environment.\n\n*Revisions* — wanted (database), published (auth-cron) and active (OPA) side by side: a change is stuck after the last one that has it.\n\n*Table* — OPA pods running in the namespace that serves the selected environment. **Health**: 🟢 on the last recorded revision and fetching bundles successfully; 🟡 a newer revision was just published and the pod hasn't caught up yet (within the grace window); 🔴 wrong revision past the grace window, or no successful bundle request within the grace window.",
         "mode": "markdown"
       },
       "pluginVersion": "12.3.1",
@@ -76,6 +76,7 @@
         "x": 8,
         "y": 0
       },
+      "description": "From Postgres: the last bundle recorded in the database. The row below comes from metrics.",
       "id": 2,
       "options": {
         "colorMode": "none",
@@ -106,7 +107,7 @@
           "refId": "A"
         }
       ],
-      "title": "Latest DB revision ($env)",
+      "title": "Last recorded revision ($env)",
       "type": "stat"
     },
     {
@@ -140,6 +141,7 @@
         "x": 13,
         "y": 0
       },
+      "description": "From Postgres: the last bundle recorded in the database. The row below comes from metrics.",
       "id": 7,
       "options": {
         "colorMode": "none",
@@ -170,7 +172,7 @@
           "refId": "A"
         }
       ],
-      "title": "DB bundle created",
+      "title": "Last recorded bundle created",
       "type": "stat"
     },
     {
@@ -203,6 +205,7 @@
         "x": 19,
         "y": 0
       },
+      "description": "From Postgres: the last bundle recorded in the database. The row below comes from metrics.",
       "id": 8,
       "options": {
         "colorMode": "none",
@@ -233,7 +236,7 @@
           "refId": "A"
         }
       ],
-      "title": "Built for OPA version",
+      "title": "Last recorded bundle OPA version",
       "type": "stat"
     },
     {
@@ -241,7 +244,211 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "One row per pod whose active_revision belongs to $env, one column per metric. Health is red if the pod's active_revision doesn't match the current DB revision once the grace window has passed, or if it hasn't fetched a bundle successfully within the grace window. A pod that polls but fails shows a green Last poll and a red Last successful request.",
+      "description": "What should be live: the latest connections, assets and key in the database, as auth-cron read them at the start of its last run. When the three revisions differ, a change is stuck after the last one that has it.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 7,
+        "x": 0,
+        "y": 5
+      },
+      "id": 15,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "name",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max by (revision) (auth_cron_wanted_revision_info{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} })",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{ `{{revision}}` }}"
+        }
+      ],
+      "title": "Wanted revision ($env)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "description": "What auth-cron published: the bundle it last uploaded, or confirmed is still in storage.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 7,
+        "x": 7,
+        "y": 5
+      },
+      "id": 16,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "name",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max by (revision, opa_version) (auth_cron_published_revision_info{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} })",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{ `{{revision}} (OPA {{opa_version}})` }}"
+        }
+      ],
+      "title": "Published revision ($env)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "description": "What is running: the revision each OPA pod has activated, with the number of pods on it.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 14,
+        "y": 5
+      },
+      "id": 17,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "count by (active_revision) (last_success_bundle_activation{ {{ include "opa-la.dashboards.opaSelector" . }} })",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "legendFormat": "{{ `{{active_revision}}` }}"
+        }
+      ],
+      "title": "Active revision in OPA ($env)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "description": "When the published bundle was published.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "none",
+          "unit": "dateTimeAsIso"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 4,
+        "x": 20,
+        "y": 5
+      },
+      "id": 18,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max(auth_cron_publication_timestamp_seconds{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} }) * 1000",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Published at ($env)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "description": "One row per pod whose active_revision belongs to $env, one column per metric. Health is red if the pod's active_revision doesn't match the last recorded revision once the grace window has passed, or if it hasn't fetched a bundle successfully within the grace window. A pod that polls but fails shows a green Last poll and a red Last successful request.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -497,7 +704,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 11
       },
       "id": 3,
       "options": {
@@ -601,7 +808,7 @@
         "type": "prometheus",
         "uid": "${prom}"
       },
-      "description": "Does any pod whose active_revision belongs to $env report the exact revision that's currently latest in Postgres for $env?",
+      "description": "Does any pod whose active_revision belongs to $env report the exact revision that's last recorded in Postgres for $env?",
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -634,7 +841,7 @@
         "h": 6,
         "w": 5,
         "x": 0,
-        "y": 13
+        "y": 19
       },
       "id": 4,
       "options": {
@@ -701,7 +908,7 @@
         "h": 6,
         "w": 5,
         "x": 5,
-        "y": 13
+        "y": 19
       },
       "id": 6,
       "options": {
@@ -743,7 +950,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "${pg}"
       },
-      "description": "Informational only — age alone isn't a problem; a bundle can be hours old and perfectly fine if the pod already activated it. Pair with Revision match / Pod health for actual status.",
+      "description": "From Postgres, the last bundle recorded in the database. Informational only — age alone isn't a problem; a bundle can be hours old and perfectly fine if the pod already activated it. Pair with Revision match / Pod health for actual status.",
       "fieldConfig": {
         "defaults": {
           "mappings": [],
@@ -764,7 +971,7 @@
         "h": 6,
         "w": 5,
         "x": 10,
-        "y": 13
+        "y": 19
       },
       "id": 5,
       "options": {
@@ -796,7 +1003,7 @@
           "refId": "A"
         }
       ],
-      "title": "DB bundle freshness ($env)",
+      "title": "Last recorded bundle age ($env)",
       "type": "stat"
     },
     {
@@ -871,7 +1078,7 @@
         "h": 6,
         "w": 9,
         "x": 15,
-        "y": 13
+        "y": 19
       },
       "id": 9,
       "options": {
@@ -969,7 +1176,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 25
       },
       "id": 10,
       "options": {
@@ -1027,7 +1234,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 25
       },
       "id": 11,
       "options": {
@@ -1132,7 +1339,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 27
+        "y": 33
       },
       "id": 12,
       "options": {
@@ -1190,7 +1397,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 27
+        "y": 33
       },
       "id": 13,
       "options": {
@@ -1291,7 +1498,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 35
+        "y": 41
       },
       "id": 14,
       "options": {
@@ -1320,6 +1527,153 @@
       ],
       "title": "auth-manager token creation failures ($env)",
       "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "description": "Which revision was published when.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "published"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 49
+      },
+      "id": 19,
+      "options": {
+        "mergeValues": true,
+        "rowHeight": 0.8,
+        "showValue": "never",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max by (revision) (auth_cron_published_revision_info{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} })",
+          "instant": false,
+          "range": true,
+          "refId": "A",
+          "legendFormat": "{{ `{{revision}}` }}"
+        }
+      ],
+      "title": "Published revision history ($env)",
+      "type": "state-timeline"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${prom}"
+      },
+      "description": "Connections and assets in the published bundle. Has key is 1 when the bundle has a key, 0 when it doesn't.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "fillOpacity": 0,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 49
+      },
+      "id": 20,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max(auth_cron_bundle_connections{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} })",
+          "instant": false,
+          "range": true,
+          "refId": "A",
+          "legendFormat": "connections"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max(auth_cron_bundle_assets{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} })",
+          "instant": false,
+          "range": true,
+          "refId": "B",
+          "legendFormat": "assets"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prom}"
+          },
+          "editorMode": "code",
+          "expr": "max(auth_cron_bundle_has_key{ {{ include "opa-la.dashboards.bundleEnvSelector" . }} })",
+          "instant": false,
+          "range": true,
+          "refId": "C",
+          "legendFormat": "has key"
+        }
+      ],
+      "title": "Published bundle contents ($env)",
+      "type": "timeseries"
     }
   ],
   "preload": false,
@@ -1342,7 +1696,7 @@
         },
         "definition": "select revision from \"auth_manager\".\"bundle\" where environment = '$env' order by created_at desc limit 1",
         "hide": 2,
-        "label": "Latest DB revision",
+        "label": "Last recorded revision",
         "name": "latest_revision",
         "options": [],
         "query": "select revision from \"auth_manager\".\"bundle\" where environment = '$env' order by created_at desc limit 1",
@@ -1392,5 +1746,5 @@
   "timezone": "browser",
   "title": "Bundle Status",
   "uid": "opala-bundle-status",
-  "version": 20
+  "version": 21
 }

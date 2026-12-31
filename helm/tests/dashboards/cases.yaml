@@ -124,6 +124,32 @@ input_series:
   - series: 'auth_manager_token_creation_failures_total{mapcolonies_io_environment="production", bundle_env="np", reason="generation_error"}'
     values: '0+7x30'
 
+  # revisions and bundle contents of this site's np auth-cron, and of another site's
+  - series: 'auth_cron_wanted_revision_info{mapcolonies_io_environment="development", bundle_env="np", revision="np-new"}'
+    values: '1x30'
+  - series: 'auth_cron_published_revision_info{mapcolonies_io_environment="development", bundle_env="np", revision="np-old", opa_version="1.2.0"}'
+    values: '1x30'
+  - series: 'auth_cron_publication_timestamp_seconds{mapcolonies_io_environment="development", bundle_env="np"}'
+    values: '300x30'
+  - series: 'auth_cron_bundle_connections{mapcolonies_io_environment="development", bundle_env="np"}'
+    values: '7x30'
+  - series: 'auth_cron_bundle_assets{mapcolonies_io_environment="development", bundle_env="np"}'
+    values: '4x30'
+  - series: 'auth_cron_bundle_has_key{mapcolonies_io_environment="development", bundle_env="np"}'
+    values: '1x30'
+  - series: 'auth_cron_wanted_revision_info{mapcolonies_io_environment="production", bundle_env="np", revision="np-other"}'
+    values: '1x30'
+  - series: 'auth_cron_published_revision_info{mapcolonies_io_environment="production", bundle_env="np", revision="np-other", opa_version="1.2.0"}'
+    values: '1x30'
+  - series: 'auth_cron_publication_timestamp_seconds{mapcolonies_io_environment="production", bundle_env="np"}'
+    values: '900x30'
+  - series: 'auth_cron_bundle_connections{mapcolonies_io_environment="production", bundle_env="np"}'
+    values: '99x30'
+  - series: 'auth_cron_bundle_assets{mapcolonies_io_environment="production", bundle_env="np"}'
+    values: '99x30'
+  - series: 'auth_cron_bundle_has_key{mapcolonies_io_environment="production", bundle_env="np"}'
+    values: '1x30'
+
 groups:
   - name: within the grace window
     vars:
@@ -159,6 +185,32 @@ groups:
             value: 0
           - labels: '{reason="no_private_key"}'
             value: 15
+      - query: bundle/15/A # wanted revision of this site's np
+        exp_samples:
+          - labels: '{revision="np-new"}'
+            value: 1
+      - query: bundle/16/A # published revision and OPA version
+        exp_samples:
+          - labels: '{revision="np-old", opa_version="1.2.0"}'
+            value: 1
+      - query: bundle/17/A # pods per active revision, without the other site or environment
+        exp_samples:
+          - labels: '{active_revision="np-new"}'
+            value: 4
+          - labels: '{active_revision="np-old"}'
+            value: 1
+      - query: bundle/18/A # publication time in milliseconds
+        exp_samples: [{ value: 300000 }]
+      - query: bundle/19/A
+        exp_samples:
+          - labels: '{revision="np-old"}'
+            value: 1
+      - query: bundle/20/A # connections
+        exp_samples: [{ value: 7 }]
+      - query: bundle/20/B # assets
+        exp_samples: [{ value: 4 }]
+      - query: bundle/20/C # has a key
+        exp_samples: [{ value: 1 }]
       - query: bundle/3/D # per-pod status: 2 = stale, 1 = updating
         exp_samples:
           - labels: '{instance="dead"}'
