@@ -38,8 +38,11 @@ function getJob(bundleDatabase: BundleDatabase, environment: Environments, workd
     logger.debug({ msg: 'fetching bundle information from the database', bundleEnv: environment });
     const latestBundle = await inStage('database', async () => bundleDatabase.getLatestBundleByEnv(environment));
     const latestVersions = await inStage('database', async () => bundleDatabase.getLatestVersions(environment));
-    const revision = await inStage('build', () => computeRevision(latestVersions));
-    reportWantedRevision(environment, revision);
+    // hashing thousands of connections blocks the process, so a revision is only computed when the
+    // versions differ from the recorded bundle or a bundle is actually built
+    const matchesLatestBundle = latestBundle !== null && compareVersionsToBundle(latestBundle, latestVersions);
+    const computeLatestRevision = async (): Promise<string> => inStage('build', () => computeRevision(latestVersions));
+    reportWantedRevision(environment, matchesLatestBundle ? latestBundle.revision : await computeLatestRevision());
     const contents = {
       connections: latestVersions.connections.length,
       assets: latestVersions.assets.length,
@@ -52,7 +55,7 @@ function getJob(bundleDatabase: BundleDatabase, environment: Environments, workd
     logger.debug({ msg: 'checking if bundle is up to date', bundleEnv: environment, currentOpaVersion });
 
     let shouldSaveBundleToDb = true;
-    if (latestBundle !== null && currentOpaVersion === latestBundle.opaVersion && compareVersionsToBundle(latestBundle, latestVersions)) {
+    if (matchesLatestBundle && currentOpaVersion === latestBundle.opaVersion) {
       logger.info({ msg: 'bundle is up to date with the database, checking s3', bundleEnv: environment });
       if (latestBundle.hash === (await inStage('storage', async () => getS3Client(environment).getObjectHash()))) {
         logger.info({ msg: 's3 bundle is up to date with the database', bundleEnv: environment });
@@ -70,6 +73,9 @@ function getJob(bundleDatabase: BundleDatabase, environment: Environments, workd
 
     logger.debug({ msg: 'creating new bundle as ', bundleEnv: environment });
 
+    const revision = await computeLatestRevision();
+    // differs from the above only for bundles recorded before revisions were hashes
+    reportWantedRevision(environment, revision);
     const bundleContent = await inStage('database', async () => bundleDatabase.getBundleFromVersions(latestVersions));
 
     await inStage('build', async () => createBundle(bundleContent, workdir, 'bundle.tar.gz', undefined, revision));

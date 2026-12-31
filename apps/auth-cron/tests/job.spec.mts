@@ -371,6 +371,16 @@ describe('job.ts', function () {
         expect(await value('auth_cron_publication_timestamp_seconds')).toBe(1767225600);
       });
 
+      it('should take the wanted revision from the recorded bundle, without hashing, when the versions match it', async function () {
+        upToDate();
+        vi.mocked(authBundler.computeRevision).mockReturnValue('np-computed');
+
+        await run();
+
+        expect(await exposed('auth_cron_wanted_revision_info')).toEqual([{ bundle_env: 'np', revision: 'np-old' }]);
+        expect(authBundler.computeRevision).not.toHaveBeenCalled();
+      });
+
       it('should expose only the current revision after it changes', async function () {
         upToDate();
         await run();
