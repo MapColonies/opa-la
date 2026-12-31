@@ -1,5 +1,5 @@
 {
-  "extends": "@map-colonies/tsconfig/tsconfig-library",
+  "extends": ["@map-colonies/tsconfig/tsconfig-library", "@map-colonies/tsconfig/tsconfig-build"],
   "include": ["src"],
   "exclude": ["dist", "node_modules"],
   "compilerOptions": {
