@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  dashboard-queries:
-    name: Run chart dashboard query tests
+  chart:
+    name: Run chart dashboard and alert tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -20,3 +20,9 @@ jobs:
 
       - name: Run promtool cases against the rendered dashboards
         run: python3 helm/tests/dashboards/run.py
+
+      - name: Run the alert rule tests
+        run: python3 helm/tests/alerts/run.py
+
+      - name: Load the alert rules through the provisioning guard into Grafana
+        run: python3 helm/tests/alerts/grafana.py

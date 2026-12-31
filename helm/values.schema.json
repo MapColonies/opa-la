@@ -2,6 +2,22 @@
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
+    "alerts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "rules"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["opaUnavailable"],
+          "properties": {
+            "opaUnavailable": { "$ref": "#/definitions/alert" }
+          }
+        }
+      }
+    },
     "dashboards": {
       "type": "object",
       "required": ["enabled", "defaultEnvironment", "environments"],
@@ -26,6 +42,44 @@
     }
   },
   "definitions": {
+    "alert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "for", "severity"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "for": { "$ref": "#/definitions/duration" },
+        "severity": { "$ref": "#/definitions/severity" },
+        "environments": {
+          "description": "Overrides for single bundle environments.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "np": { "$ref": "#/definitions/alertOverride" },
+            "stage": { "$ref": "#/definitions/alertOverride" },
+            "prod": { "$ref": "#/definitions/alertOverride" }
+          }
+        }
+      }
+    },
+    "alertOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "for": { "$ref": "#/definitions/duration" },
+        "severity": { "$ref": "#/definitions/severity" }
+      }
+    },
+    "duration": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^([0-9]+h)?([0-9]+m)?([0-9]+s)?$"
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "warning", "info"]
+    },
     "environment": {
       "type": "object",
       "additionalProperties": false,

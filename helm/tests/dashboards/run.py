@@ -7,36 +7,20 @@ Needs helm and PyYAML, plus promtool or docker (falls back to the prom/prometheu
 import json
 import pathlib
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 
 import yaml
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from chart import promtool_test, render  # noqa: E402
+
 HERE = pathlib.Path(__file__).resolve().parent
-CHART = HERE.parent.parent
-PROMETHEUS_IMAGE = 'prom/prometheus:v3.1.0'
 EVAL_TIME = '20m'
 
 
 def render_dashboards():
-    # The dashboards need none of the subcharts, which are packaged .tgz files (some from a
-    # private registry) that a fresh checkout doesn't have, so render a copy without them.
-    with tempfile.TemporaryDirectory() as tmp:
-        chart = pathlib.Path(tmp) / 'chart'
-        shutil.copytree(CHART, chart, ignore=shutil.ignore_patterns('charts', '*.tgz', 'Chart.lock', 'tests'))
-        chart_yaml = chart / 'Chart.yaml'
-        meta = yaml.safe_load(chart_yaml.read_text())
-        meta.pop('dependencies', None)
-        chart_yaml.write_text(yaml.safe_dump(meta))
-        out = subprocess.run(
-            ['helm', 'template', 'opala', str(chart),
-             '--set', 'global.mclabels.environment=development',
-             '--set', 'opa.opaEnvironment=development',
-             '--show-only', 'templates/dashboards-secret.yaml'],
-            check=True, capture_output=True, text=True).stdout
-    secret = yaml.safe_load(out)
+    secret = next(doc for doc in render()
+                  if doc['kind'] == 'Secret' and doc['metadata']['name'].endswith('-dashboards-secret'))
     return {name.removesuffix('.json'): json.loads(body) for name, body in secret['stringData'].items()}
 
 
@@ -66,15 +50,6 @@ def substitute(expr, variables):
     return re.sub(r'\$\{([a-z_]+(?::[a-z]+)?)\}|\$([a-z_]+)', var, expr)
 
 
-def promtool_test(test_file):
-    if shutil.which('promtool'):
-        cmd = ['promtool', 'test', 'rules', str(test_file)]
-    else:
-        cmd = ['docker', 'run', '--rm', '--entrypoint', 'promtool', '-v', f'{test_file.parent}:/tests:ro',
-               PROMETHEUS_IMAGE, 'test', 'rules', f'/tests/{test_file.name}']
-    return subprocess.run(cmd).returncode
-
-
 def main():
     cases = yaml.safe_load((HERE / 'cases.yaml').read_text())
     dashboards = render_dashboards()
@@ -91,11 +66,7 @@ def main():
             'input_series': cases['input_series'],
             'promql_expr_test': exprs,
         })
-    with tempfile.TemporaryDirectory() as tmp:
-        pathlib.Path(tmp).chmod(0o755)  # promtool in the container runs as nobody
-        test_file = pathlib.Path(tmp) / 'dashboards_test.yaml'
-        test_file.write_text(yaml.safe_dump({'rule_files': [], 'tests': tests}, sort_keys=False))
-        return promtool_test(test_file)
+    return promtool_test({'rule_files': [], 'tests': tests}).returncode
 
 
 if __name__ == '__main__':

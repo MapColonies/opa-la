@@ -21,7 +21,7 @@ serving it (name), which is what Prometheus and Loki labels carry.
 {{- end -}}
 {{- end -}}
 {{- if not $envs -}}
-{{- fail "dashboards: enable at least one of dashboards.environments, or set dashboards.enabled=false" -}}
+{{- fail "dashboards: enable at least one of dashboards.environments, or set both dashboards.enabled=false and alerts.enabled=false" -}}
 {{- end -}}
 {{- toJson $envs -}}
 {{- end -}}

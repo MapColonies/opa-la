@@ -1,0 +1,11 @@
+{{- if .Values.alerts.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-alerts-configmap
+  labels:
+    mapcolonies.io/grafana-alerts: "true"
+data:
+  {{ .Release.Name }}-opa-la-alerts.yaml: |
+    {{- include "opa-la.alerts.file" . | nindent 4 }}
+{{- end }}
