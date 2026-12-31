@@ -38,7 +38,22 @@ keeps a rule that just leaves the file.
 {{- end -}}
 
 {{- define "opa-la.alerts.rule" -}}
-{{- $annotations := dict "summary" .summary "description" .description -}}
+{{- /* team, effect, event, message, service, system and region are for the external alerting system */ -}}
+{{- $annotations := dict
+  "summary" .summary
+  "description" .description
+  "team" "Infra"
+  "effect" "Belongs to Infra"
+  "event" .description
+  "message" .summary
+-}}
+{{- $labels := dict "alert_team" "infra" "severity" .settings.severity "service" "opa-la" -}}
+{{- $alerting := dig "alerting" (dict) ((.root.Values.global | default dict) | toJson | fromJson) -}}
+{{- range $label := list "system" "region" -}}
+{{- with get $alerting $label -}}
+{{- $_ := set $labels $label . -}}
+{{- end -}}
+{{- end -}}
 {{- if .root.Values.dashboards.enabled -}}
 {{- $_ := set $annotations "__dashboardUid__" .panel.dashboard -}}
 {{- $_ := set $annotations "__panelId__" (toString .panel.id) -}}
@@ -63,7 +78,7 @@ keeps a rule that just leaves the file.
   "for" .settings.for
   "noDataState" .noDataState
   "execErrState" "Error"
-  "labels" (dict "alert_team" "infra" "severity" .settings.severity)
+  "labels" $labels
   "annotations" $annotations
 ) -}}
 {{- end -}}

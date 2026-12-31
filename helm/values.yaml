@@ -54,7 +54,9 @@ dashboards:
       openshiftUrl: https://replace-me.com
 
 # Grafana alert rules, one per environment enabled under dashboards.environments.
-# Turn on in one release per site only.
+# Turn on in one release per site only: the rule UIDs don't include the release, so a second
+# release would overwrite or delete these rules.
+# The system and region labels come from global.alerting, and are left out when empty.
 alerts:
   # false renders nothing, so existing rules stay in Grafana. To remove them, first disable every
   # rule and deploy.

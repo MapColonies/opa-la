@@ -79,8 +79,22 @@ class Rendering(unittest.TestCase):
         self.assertEqual(len(titles), len(set(titles)))
         for rule in group['rules']:
             self.assertLessEqual(len(rule['uid']), 40)
-            self.assertEqual({'alert_team': 'infra', 'severity': 'critical'}, rule['labels'])
+            self.assertEqual({'alert_team': 'infra', 'severity': 'critical', 'service': 'opa-la'}, rule['labels'])
+            annotations = rule['annotations']
+            self.assertEqual(('Infra', 'Belongs to Infra'), (annotations['team'], annotations['effect']))
+            self.assertEqual(annotations['description'], annotations['event'])
+            self.assertEqual(annotations['summary'], annotations['message'])
             self.assertEqual(('5m', 'Alerting', 'Error'), (rule['for'], rule['noDataState'], rule['execErrState']))
+
+    def test_system_and_region_labels_come_from_global_alerting(self):
+        cases = {
+            'both': ({'system': 'mapcolonies', 'region': 'eastus'}, {'system': 'mapcolonies', 'region': 'eastus'}),
+            'empty region': ({'system': 'mapcolonies', 'region': ''}, {'system': 'mapcolonies'}),
+        }
+        for name, (alerting, expected) in cases.items():
+            with self.subTest(name):
+                for rule in rules(rule_file(alerts_on(**{'global': {'alerting': alerting}}))).values():
+                    self.assertEqual(expected, {k: v for k, v in rule['labels'].items() if k in ('system', 'region')})
 
     def test_messages_name_the_site_and_environment_with_first_steps(self):
         annotations = rules(rule_file(alerts_on()))['infra-OpaUnavailable-prod']['annotations']
