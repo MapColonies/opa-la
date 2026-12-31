@@ -6,7 +6,7 @@ import { getS3Client } from './s3';
 import { compareVersionsToBundle } from './util';
 import { logger } from './telemetry/logger';
 import { inStage } from './stageError';
-import { reportPublishedBundle, reportWantedRevision } from './telemetry/bundleMetrics';
+import { reportPublishedBundle, reportWantedRevision, type PublishedBundle } from './telemetry/bundleMetrics';
 
 type JobResult = 'unchanged' | 'published';
 
@@ -17,7 +17,7 @@ type JobResult = 'unchanged' | 'published';
 async function reportRecordedTime(
   bundleDatabase: BundleDatabase,
   environment: Environments,
-  published: Omit<Parameters<typeof reportPublishedBundle>[1], 'publishedAt'>
+  published: Omit<PublishedBundle, 'publishedAt'>
 ): Promise<void> {
   try {
     const recorded = await bundleDatabase.getLatestBundleByEnv(environment);
@@ -79,8 +79,8 @@ function getJob(bundleDatabase: BundleDatabase, environment: Environments, workd
     // reported as soon as it is in storage, since OPAs can pull it even if recording it fails below.
     // When only storage was out of date, this is the recorded bundle again, not a new publication
     const published = { ...contents, revision, opaVersion: currentOpaVersion };
-    const recordedAt = shouldSaveBundleToDb ? undefined : latestBundle?.createdAt;
-    reportPublishedBundle(environment, { ...published, publishedAt: recordedAt ?? new Date() });
+    const previousPublishedAt = shouldSaveBundleToDb ? undefined : latestBundle?.createdAt;
+    reportPublishedBundle(environment, { ...published, publishedAt: previousPublishedAt ?? new Date() });
 
     if (shouldSaveBundleToDb) {
       logger.debug({ msg: 'saving bundle metadata to the database', bundleEnv: environment });

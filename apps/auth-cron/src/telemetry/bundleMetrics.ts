@@ -82,4 +82,4 @@ function reportPublishedBundle(environment: Environments, bundle: PublishedBundl
   hasKeyGauge.set(labels, bundle.hasKey ? 1 : 0);
 }
 
-export { reportWantedRevision, reportPublishedBundle };
+export { reportWantedRevision, reportPublishedBundle, type PublishedBundle };

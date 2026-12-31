@@ -361,6 +361,16 @@ describe('job.ts', function () {
         expect(await value('auth_cron_bundle_assets')).toBe(2);
       });
 
+      it('should keep the recorded publication time when it only restores storage', async function () {
+        upToDate();
+        storage.getObjectHash.mockResolvedValue('other-hash');
+
+        await run();
+
+        expect(await exposed('auth_cron_published_revision_info')).toEqual([publishedLabels('np-old')]);
+        expect(await value('auth_cron_publication_timestamp_seconds')).toBe(1767225600);
+      });
+
       it('should expose only the current revision after it changes', async function () {
         upToDate();
         await run();
